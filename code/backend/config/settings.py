@@ -9,6 +9,7 @@ from django.core.exceptions import DisallowedHost, ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ON_RENDER = bool(os.environ.get("RENDER"))
+IS_PRODUCTION = ON_RENDER or os.environ.get("PRODUCTION", "").lower() in ("1", "true", "yes")
 
 
 def _normalize_origins(origins):
@@ -64,7 +65,7 @@ def _expand_with_www_variants(origins):
     return expanded
 
 SECRET_KEY = config("SECRET_KEY", default="dev-secret-key-change-me")
-DEBUG = config("DEBUG", default=not ON_RENDER, cast=bool)
+DEBUG = config("DEBUG", default=not IS_PRODUCTION, cast=bool)
 ALLOWED_HOSTS = list(config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv()))
 
 # Hors DEBUG (déploiement réel), refuser de démarrer avec une clé de secours ou trop
@@ -160,10 +161,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=ON_RENDER, cast=bool)
-SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000 if ON_RENDER else 0, cast=int)
-SECURE_HSTS_INCLUDE_SUBDOMAINS = ON_RENDER
-SECURE_HSTS_PRELOAD = ON_RENDER
+SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=IS_PRODUCTION, cast=bool)
+SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000 if IS_PRODUCTION else 0, cast=int)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = IS_PRODUCTION
+SECURE_HSTS_PRELOAD = IS_PRODUCTION
 CSRF_TRUSTED_ORIGINS = _normalize_origins(config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv()))
 if RENDER_EXTERNAL_HOSTNAME:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
@@ -528,13 +529,13 @@ UNFOLD = {
 # ─── Sentry (monitoring d'erreurs et de performance) ─────────────────────────
 # Peut être surchargé via SENTRY_DSN (Render) si le projet Sentry change.
 SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
-if ON_RENDER and SENTRY_DSN:
+if IS_PRODUCTION and SENTRY_DSN:
     import sentry_sdk
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment="production",
-        release=os.environ.get("RENDER_GIT_COMMIT", "") or None,
+        release=os.environ.get("RENDER_GIT_COMMIT", "") or os.environ.get("GIT_COMMIT", "") or None,
         # 10 % des requêtes tracées pour le monitoring de performance.
         traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
         ignore_errors=[DisallowedHost],
