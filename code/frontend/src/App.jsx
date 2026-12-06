@@ -40,6 +40,12 @@ const SellerProducts = lazy(() => import("./pages/SellerProducts.jsx"));
 const SellerProductNew = lazy(() => import("./pages/SellerProductNew.jsx"));
 const SellerProductEdit = lazy(() => import("./pages/SellerProductEdit.jsx"));
 const SellerLanding = lazy(() => import("./pages/SellerLanding.jsx"));
+const SellerSiteLayout = lazy(() => import("./components/seller-site/SellerSiteLayout.jsx"));
+const SellerHowItWorks = lazy(() => import("./pages/SellerHowItWorks.jsx"));
+const SellerFeatures = lazy(() => import("./pages/SellerFeatures.jsx"));
+const SellerPricing = lazy(() => import("./pages/SellerPricing.jsx"));
+const SellerBusiness = lazy(() => import("./pages/SellerBusiness.jsx"));
+const SellerHelp = lazy(() => import("./pages/SellerHelp.jsx"));
 const SellerProductManage = lazy(() => import("./pages/SellerProductManage.jsx"));
 const SellerPlan = lazy(() => import("./pages/SellerPlan.jsx"));
 const SellerReports = lazy(() => import("./pages/SellerReports.jsx"));
@@ -93,7 +99,15 @@ export default function App() {
               <main>
               <Suspense fallback={<PageSkeleton />}>
                 <Routes>
-                  <Route path="/" element={<SellerHome />} />
+                  {/* Site vitrine vendeur : header + menu + footer communs. */}
+                  <Route element={<SellerSiteLayout />}>
+                    <Route path="/" element={<SellerHome />} />
+                    <Route path="/comment-ca-marche" element={<SellerHowItWorks />} />
+                    <Route path="/fonctionnalites" element={<SellerFeatures />} />
+                    <Route path="/tarifs" element={<SellerPricing />} />
+                    <Route path="/business" element={<SellerBusiness />} />
+                    <Route path="/aide" element={<SellerHelp />} />
+                  </Route>
                   <Route path="/login" element={<SellerAuth />} />
                   <Route path="/register" element={<SellerAuth />} />
                   <Route path="/dashboard" element={<SellerDashboard />} />
