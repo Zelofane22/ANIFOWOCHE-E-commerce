@@ -2,7 +2,7 @@
 
 ## Objectif
 
-La tarification d'ANIF Seller doit guider progressivement le vendeur
+La tarification de l'espace vendeur doit guider progressivement le vendeur
 d'un usage de découverte vers un usage professionnel, puis vers
 l'écosystème marketplace ANIFOWOCHE.
 
@@ -27,7 +27,7 @@ produits ; - recevoir jusqu'à 5 commandes/mois ; - vendre via WhatsApp
 
 **Réduire le risque perçu.**
 
-Le vendeur doit comprendre immédiatement qu'il peut tester ANIF Seller
+Le vendeur doit comprendre immédiatement qu'il peut tester l'espace vendeur
 sans engagement important.
 
 Le message UX doit insister sur : - la simplicité de création de
@@ -56,7 +56,7 @@ décision**, plutôt qu'en obstacle inattendu.
 ### Positionnement UX
 
 Starter doit être présenté comme l'offre destinée au vendeur qui
-commence réellement à utiliser ANIF Seller pour son activité.
+commence réellement à utiliser l'espace vendeur pour son activité.
 
 **Promesse principale : vendre plus simplement et gagner du temps.**
 

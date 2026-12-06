@@ -1,4 +1,4 @@
-# Implémentation ANIF Seller
+# Implémentation de l'espace vendeur
 
 ## Backend
 

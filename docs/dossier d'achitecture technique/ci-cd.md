@@ -7,11 +7,12 @@
 | Étape | Outil | Déclencheur |
 |-------|-------|-------------|
 | CI — lint & tests | GitHub Actions | Push ou Pull Request, toute branche |
-| CD — backend | Render (Blueprint GitHub) | Push sur `main` |
+| CD — backend (prod) | VPS Hostinger + Dokploy | Push sur `main` |
+| CD — backend (dev) | Render (Blueprint GitHub) | Push sur la branche suivie par Render (dev) |
 | CD — frontend | Vercel (intégration GitHub native) | Push sur `main` |
 | Sauvegarde BDD (US-37) | GitHub Actions ([db-backup.yml](../.github/workflows/db-backup.yml)) | Cron quotidien 03:00 UTC + manuel — voir [docs/backups.md](backups.md) |
 
-Le déploiement backend et frontend ne passe pas par GitHub Actions : Render et Vercel écoutent directement le repo GitHub via leur propre webhook et redéploient automatiquement à chaque push sur `main`. GitHub Actions est utilisé uniquement pour la CI (lint + tests) sur chaque PR, afin de bloquer une fusion qui casserait le build avant qu'elle n'atteigne `main` et ne déclenche un déploiement.
+Le déploiement backend et frontend ne passe pas par GitHub Actions : Dokploy (prod), Render (dev) et Vercel écoutent directement le repo GitHub via leur propre webhook et redéploient automatiquement à chaque push sur `main`. GitHub Actions est utilisé uniquement pour la CI (lint + tests) sur chaque PR, afin de bloquer une fusion qui casserait le build avant qu'elle n'atteigne `main` et ne déclenche un déploiement.
 
 ## Schéma du flux
 
@@ -81,7 +82,15 @@ Le pipeline actuel ne fait que lint + tests, sans aucun contrôle de sécurité.
 
 Secret scanning et SCA couvrent le risque le plus concret à ce stade (clé API committée par erreur, dépendance avec CVE connue) pour un coût de mise en place quasi nul. SAST/SBOM demandent un peu de réglage des faux positifs. DAST et scan d'image supposent une infra (staging, registry) qui n'existe pas encore — à revisiter une fois le MVP en prod.
 
-## CD — Backend → Render
+## CD — Backend prod → VPS Hostinger (Dokploy)
+
+- Le backend de **production** et sa base PostgreSQL tournent sur un VPS Hostinger géré par Dokploy (build du `code/backend/Dockerfile`, HTTPS Traefik/Let's Encrypt, domaine `api.anifowoche.com`).
+- Variables : voir [code/backend/.env.prod.example](../../code/backend/.env.prod.example) — notamment `PRODUCTION=true` et `CLOUDINARY_FOLDER=Prod-anifowoche`.
+- Procédure complète : [docs/deploiement-dokploy.md](../deploiement-dokploy.md).
+
+## CD — Backend dev → Render
+
+- Render n'héberge plus que l'environnement de **développement** (médias Cloudinary dans `dev-anifowoche/`).
 
 - Blueprint Render connecté au repo GitHub via [render.yaml](../render.yaml)
 - Service backend `anifowoche-backend`, **répertoire racine** configuré sur `code/backend/`
@@ -107,7 +116,8 @@ Secret scanning et SCA couvrent le risque le plus concret à ce stade (clé API 
 
 ## Stratégie de branches
 
-- `main` = production. Toute fusion déclenche le déploiement automatique Render (backend) et Vercel (frontend).
+- `main` = production. Toute fusion déclenche le déploiement automatique Dokploy (backend sur le VPS Hostinger) et Vercel (frontend).
+- `develop` = intégration ; l'environnement de dev est servi par Render.
 - Branches de feature + PR → CI uniquement (lint + tests). Pas de déploiement de preview/staging au MVP : la complexité n'est pas justifiée tant qu'il n'y a pas plusieurs contributeurs simultanés sur des features qui se chevauchent.
 
 ## Secrets & variables d'environnement
@@ -117,7 +127,8 @@ Secret scanning et SCA couvrent le risque le plus concret à ce stade (clé API 
 | `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` | Render (Blueprint + variables service backend) | Config Django |
 | `DATABASE_URL` | Render (injecté par PostgreSQL Render) | Connexion BDD |
 | `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | Render | Autoriser les requêtes depuis le domaine Vercel |
-| Clés FedaPay / KkiaPay | Render | Paiement mobile money / carte |
+| Clés FedaPay / KkiaPay | Dokploy (prod) · Render (dev) | Paiement mobile money / carte |
+| `CLOUDINARY_FOLDER` | Dokploy : `Prod-anifowoche` · Render : `dev-anifowoche` (défaut) | Sépare les médias prod/dev dans Cloudinary |
 | `VITE_API_BASE_URL` | Vercel (Environment Variables) | URL de l'API consommée par le frontend, ex. `https://anifowoche-backend.onrender.com/api` |
 | `SENTRY_DSN` | Render | Monitoring erreurs/performance backend (surcharge le DSN configuré par défaut) |
 | `VITE_SENTRY_DSN` | Vercel (Environment Variables) | Monitoring erreurs/performance frontend (surcharge le DSN configuré par défaut) |

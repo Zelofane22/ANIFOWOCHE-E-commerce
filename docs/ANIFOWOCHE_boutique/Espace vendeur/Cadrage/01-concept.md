@@ -1,10 +1,10 @@
-# Concept produit — ANIF Seller
+# Concept produit — Espace vendeur
 
 [← Retour](README.md)
 
 ## Résumé
 
-ANIF Seller est une application web qui aide les petits vendeurs à organiser leurs ventes réalisées sur WhatsApp, Instagram, Facebook et en boutique physique.
+L'espace vendeur est une application web qui aide les petits vendeurs à organiser leurs ventes réalisées sur WhatsApp, Instagram, Facebook et en boutique physique.
 
 Le vendeur crée son catalogue, partage un lien de boutique à ses clients, reçoit les commandes dans un tableau de bord, suit les paiements et prépare ses livraisons.
 
@@ -24,7 +24,7 @@ Ce fonctionnement peut marcher au début, mais il devient vite fatigant dès que
 
 ## Solution
 
-ANIF Seller donne au vendeur un espace simple pour :
+L'espace vendeur donne au vendeur un espace simple pour :
 
 - créer un catalogue de produits avec photos, prix, variantes et stock ;
 - générer une page boutique publique ;
@@ -36,7 +36,7 @@ ANIF Seller donne au vendeur un espace simple pour :
 
 ## Ce que l'application ne doit pas être au début
 
-ANIF Seller ne doit pas démarrer comme une grosse marketplace compliquée. Le MVP doit éviter :
+L'espace vendeur ne doit pas démarrer comme une grosse marketplace compliquée. Le MVP doit éviter :
 
 - marketplace multi-vendeurs publique ;
 - gestion comptable complète ;

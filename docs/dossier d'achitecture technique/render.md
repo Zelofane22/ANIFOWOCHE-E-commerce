@@ -1,6 +1,11 @@
-# Déploiement backend sur Render
+# Déploiement backend sur Render (environnement de développement)
 
 [← Retour au README](../README.md)
+
+> ℹ️ **Render héberge désormais uniquement l'environnement de dev.** La production tourne sur un
+> VPS Hostinger géré par Dokploy — voir [deploiement-dokploy.md](../../deploiement-dokploy.md).
+> Sur Render, `PRODUCTION` n'est pas défini : HSTS preload désactivé et Sentry étiqueté
+> `development` (variable `RENDER` détectée, `DEBUG` reste `False`).
 
 > 💾 **Sauvegardes de la base** : le plan free Render n'inclut aucun backup automatique — un workflow
 > GitHub Actions quotidien s'en charge, voir [docs/backups.md](backups.md) (US-37).
@@ -32,6 +37,7 @@ Render génère ou injecte automatiquement `DATABASE_URL`, `SECRET_KEY`, `RENDER
 - `CLOUDINARY_CLOUD_NAME`
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
+- `CLOUDINARY_FOLDER` : `dev-anifowoche` (déjà fixé dans le Blueprint ; c'est aussi la valeur par défaut) — isole les médias du dev de ceux de la prod (`Prod-anifowoche`)
 - `WHATSAPP_PHONE_NUMBER_ID`
 - `WHATSAPP_ACCESS_TOKEN`
 - `SENTRY_DSN` : DSN du projet Sentry « Django » (monitoring erreurs/performance). Optionnel si le

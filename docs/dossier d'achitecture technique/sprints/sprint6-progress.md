@@ -27,9 +27,9 @@ committée. Aucun push pendant la boucle — commits locaux uniquement.
   (`RENDER_DATABASE_URL`, `BACKUP_PASSPHRASE`) et Vercel (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`,
   `SENTRY_PROJECT`) configurés — validé le 17 juillet 2026.
 
-## Hors boucle — en attente de l'utilisateur
+## Hors boucle — validé par l'utilisateur
 
-- [ ] US-32 — Vraies clés FedaPay/KkiaPay sandbox → test paiement réel → clés prod
+- [x] US-32 — Vraies clés FedaPay → test paiement réel → clés prod — mis en place et testé (décembre 2026)
 
 ## Reportée (pas de sprint assigné)
 
@@ -39,8 +39,8 @@ committée. Aucun push pendant la boucle — commits locaux uniquement.
 
 **Livrable Sprint 6** (boucle auto) : rôles admin métier prêts à l'emploi + audit de sécurité documenté
 et failles corrigeables sans clés externes corrigées + relance des paiements échoués (US-34) +
-sauvegardes BDD automatisées et monitoring Sentry opérationnels (US-37). Seule US-32 reste bloquée sur
-de vraies clés FedaPay/KkiaPay ; US-33 est reportée sans échéance.
+sauvegardes BDD automatisées et monitoring Sentry opérationnels (US-37). US-32 (paiement réel)
+est désormais faite et testée ; US-33 est reportée sans échéance.
 
 ## Correctifs post-sprint — août 2026
 

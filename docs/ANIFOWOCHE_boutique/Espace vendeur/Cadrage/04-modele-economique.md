@@ -4,7 +4,7 @@
 
 ## Objectif
 
-Monétiser ANIF Seller avec un abonnement mensuel accessible, adapté aux petits commerces, puis ajouter des revenus optionnels sur les paiements, services et fonctionnalités premium. L'offre Gratuit joue un rôle de découverte : elle prouve la valeur sans être une solution complète.
+Monétiser l'espace vendeur avec un abonnement mensuel accessible, adapté aux petits commerces, puis ajouter des revenus optionnels sur les paiements, services et fonctionnalités premium. L'offre Gratuit joue un rôle de découverte : elle prouve la valeur sans être une solution complète.
 
 ## Positionnement des offres
 

@@ -1,4 +1,4 @@
-# Guide administrateur — ANIF Seller
+# Guide administrateur — Espace vendeur
 
 ## Accès admin
 

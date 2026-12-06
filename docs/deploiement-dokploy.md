@@ -60,6 +60,8 @@ Dans le projet `anifowoche`, créer un service *Application* **anifowoche-backen
 - Ne **pas** définir l'argument de build `INSTALL_DEV` (dépendances de dev exclues de l'image).
 - *Environment* : coller le contenu de [`code/backend/.env.prod.example`](../code/backend/.env.prod.example)
   rempli (`DATABASE_URL` = URL interne de l'étape 2).
+  Ne pas oublier `CLOUDINARY_FOLDER=Prod-anifowoche` : sans cette variable, les uploads de la prod
+  partiraient dans le dossier de dev (`dev-anifowoche`, valeur par défaut).
 - *Domains* : `api.anifowoche.com`, container port **8000**, HTTPS avec **Let's Encrypt**.
 
 Au démarrage, le CMD (`entrypoint.sh`) applique `migrate`, `create_default_superuser`,

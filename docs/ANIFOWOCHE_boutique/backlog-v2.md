@@ -38,7 +38,7 @@ créer des avis/promotions/bannières/retours, mais rien n'est visible ni action
 
 | ID | User Story | Priorité | Constat |
 |----|-------------|----------|---------|
-| US-32 | En tant que client, je paie réellement via FedaPay/KkiaPay sandbox puis en production | P1 | `docs/sprints/retro-sprint.md` : intégration codée avec clés placeholder, jamais testée avec de vraies clés |
+| US-32 | En tant que client, je paie réellement via FedaPay/KkiaPay sandbox puis en production | P1 | ✅ Fait (décembre 2026) : paiement réel FedaPay mis en place avec de vraies clés et testé de bout en bout |
 | US-34 | En tant qu'admin, les paiements échoués sont visibles et relançables (panier abandonné) | P3 | ✅ Fait (juillet 2026) : échecs remontés dans la cloche backoffice + action admin « Relancer le paiement » (nouveau lien FedaPay envoyé au client) — test réel conditionné aux clés US-32 |
 
 > US-33 (notifications WhatsApp réelles) déplacée en [E15 — Fonctionnalités futures](#e15--fonctionnalités-futures-reportées) : pas d'actualité pour l'instant, mise en place prévue bien plus tard.

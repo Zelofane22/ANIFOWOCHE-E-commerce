@@ -1,4 +1,4 @@
-# Backlog Agile — ANIF Seller
+# Backlog Agile — Espace vendeur
 
 [← Retour](README.md)
 

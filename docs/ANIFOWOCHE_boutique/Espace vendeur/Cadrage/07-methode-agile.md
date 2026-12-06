@@ -1,10 +1,10 @@
-# Méthode Agile — ANIF Seller
+# Méthode Agile — Espace vendeur
 
 [← Retour](README.md)
 
 ## Objectif
 
-Organiser le développement d'ANIF Seller avec une méthode Agile légère, adaptée à un fondateur solo ou à une petite équipe.
+Organiser le développement de l'espace vendeur avec une méthode Agile légère, adaptée à un fondateur solo ou à une petite équipe.
 
 Le but n'est pas d'appliquer Scrum de façon lourde. Le but est de livrer vite, tester avec de vrais vendeurs, apprendre, puis ajuster le produit avant de construire trop de fonctionnalités.
 
@@ -12,7 +12,7 @@ L'application sera développée avec l'aide de l'IA. La méthode doit donc produ
 
 ## Approche recommandée
 
-ANIF Seller doit utiliser une méthode **Scrum léger + Lean Startup** :
+L'espace vendeur doit utiliser une méthode **Scrum léger + Lean Startup** :
 
 - Scrum léger pour organiser les sprints, le backlog et les livraisons ;
 - Lean Startup pour valider les hypothèses business avec des vendeurs réels ;

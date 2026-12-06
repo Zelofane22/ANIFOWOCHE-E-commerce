@@ -4,7 +4,7 @@
 
 ## Décision de départ
 
-ANIF Seller sera développé avec l'aide de l'IA. Le Sprint 0 ne repose pas sur des interviews vendeurs : il sert à cadrer rapidement le produit avec des recherches internet, un benchmark concurrentiel et des hypothèses explicites à vérifier plus tard par l'usage réel.
+L'espace vendeur sera développé avec l'aide de l'IA. Le Sprint 0 ne repose pas sur des interviews vendeurs : il sert à cadrer rapidement le produit avec des recherches internet, un benchmark concurrentiel et des hypothèses explicites à vérifier plus tard par l'usage réel.
 
 ## Objectif du sprint
 
@@ -39,7 +39,7 @@ Produire assez de clarté pour lancer le Sprint 1 sans surconstruire :
 
 ## Benchmark rapide
 
-| Produit | Positionnement | À retenir pour ANIF Seller |
+| Produit | Positionnement | À retenir pour l'espace vendeur |
 |---------|----------------|----------------------------|
 | WhatsApp Business | Catalogue et conversation client dans WhatsApp | Très familier, mais faible pilotage global des commandes, stock et statistiques |
 | Shopify Starter | Vendre via liens sur réseaux sociaux et messageries | Le lien produit partageable est un standard clair |
@@ -52,7 +52,7 @@ Ces hypothèses ne sont pas encore validées par interviews. Elles guident seule
 
 | Hypothèse | Implication MVP |
 |-----------|-----------------|
-| Les vendeurs veulent continuer à vendre via WhatsApp plutôt que changer complètement d'outil | ANIF Seller doit compléter WhatsApp, pas le remplacer |
+| Les vendeurs veulent continuer à vendre via WhatsApp plutôt que changer complètement d'outil | L'espace vendeur doit compléter WhatsApp, pas le remplacer |
 | Le premier besoin est de clarifier produits, commandes et suivi | Prioriser catalogue, commandes, statuts et dashboard |
 | Le vendeur veut partager un lien simple | Générer une boutique publique avec slug partageable |
 | Le client final ne veut pas forcément créer un compte | Autoriser la commande publique sans inscription client |
@@ -60,7 +60,7 @@ Ces hypothèses ne sont pas encore validées par interviews. Elles guident seule
 
 ## Promesse provisoire
 
-> ANIF Seller aide les vendeurs WhatsApp et Instagram à transformer leurs messages de commande en boutique simple, catalogue clair et tableau de bord de suivi.
+> L'espace vendeur aide les vendeurs WhatsApp et Instagram à transformer leurs messages de commande en boutique simple, catalogue clair et tableau de bord de suivi.
 
 Version plus courte :
 
@@ -89,7 +89,7 @@ Version plus courte :
 
 ## Brief IA pour Sprint 1
 
-Construire dans l'application existante un espace vendeur ANIF Seller sous `https://sell.anifowoche.com`, en conservant React/Vite, Django REST Framework, JWT et PostgreSQL. Le MVP doit être mobile-first, simple pour un vendeur non technique, et centré sur trois objets : boutique, produit, commande.
+Construire dans l'application existante un espace vendeur sous `https://sell.anifowoche.com`, en conservant React/Vite, Django REST Framework, JWT et PostgreSQL. Le MVP doit être mobile-first, simple pour un vendeur non technique, et centré sur trois objets : boutique, produit, commande.
 
 Contraintes :
 

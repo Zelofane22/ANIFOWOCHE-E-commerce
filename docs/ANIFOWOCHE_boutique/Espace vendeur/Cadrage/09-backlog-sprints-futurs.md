@@ -1,10 +1,10 @@
-# Backlog Sprints Futurs — ANIF Seller
+# Backlog Sprints Futurs — Espace vendeur
 
 [← Retour](../README.md)
 
 Suite de [08-backlog-agile.md](08-backlog-agile.md) (E0-E8, MVP + beta) et du
 [04-modele-economique.md](04-modele-economique.md). Ce backlog couvre **tout le
-reste à faire** pour transformer ANIF Seller en SaaS payant : la pipeline
+reste à faire** pour transformer l'espace vendeur en SaaS payant : la pipeline
 d'abonnement (coeur de revenu), les fonctionnalités réservées aux offres
 payantes, l'offre Business et le pilotage fondateur.
 

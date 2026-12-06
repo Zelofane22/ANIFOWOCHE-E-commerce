@@ -1,8 +1,8 @@
-# Architecture ANIF Seller SAAS
+# Architecture de l'espace vendeur (SAAS)
 
 ## Vue d'ensemble
 
-ANIF Seller est un SAAS de vitrine privée pour vendeurs, séparé de la boutique publique ANIFOWOCHE.
+L'espace vendeur est un SAAS de vitrine privée pour vendeurs, séparé de la boutique publique ANIFOWOCHE.
 Les vendeurs disposent d'un espace dashboard sur le domaine principal et d'une vitrine publique
 accessible via un sous-domaine dédié.
 

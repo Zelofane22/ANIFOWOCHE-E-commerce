@@ -6,7 +6,7 @@
 
 Le projet ANIFOWOCHE contient déjà une base e-commerce utile : catalogue, panier, commandes, auth, dashboard, paiements locaux et architecture React + Django.
 
-ANIF Seller peut donc être développé plus vite en réutilisant cette expérience, mais le produit ne doit pas être une simple copie. ANIFOWOCHE est une boutique pour une marque précise. ANIF Seller est un SaaS pour plusieurs vendeurs.
+L'espace vendeur peut donc être développé plus vite en réutilisant cette expérience, mais le produit ne doit pas être une simple copie. ANIFOWOCHE est une boutique pour une marque précise. L'espace vendeur est un SaaS pour plusieurs vendeurs.
 
 ## Ce qui peut être réutilisé
 
@@ -25,7 +25,7 @@ ANIF Seller peut donc être développé plus vite en réutilisant cette expérie
 
 ### 1. Passer d'une boutique unique à plusieurs boutiques
 
-ANIFOWOCHE vend les produits d'un seul commerce. ANIF Seller doit ajouter une notion de vendeur ou boutique.
+ANIFOWOCHE vend les produits d'un seul commerce. L'espace vendeur doit ajouter une notion de vendeur ou boutique.
 
 Exemples de modèles possibles :
 
@@ -44,7 +44,7 @@ Deux expériences doivent exister :
 
 ### 3. Simplifier le parcours client
 
-Pour ANIF Seller, le client ne doit pas forcément créer un compte. Il doit pouvoir commander rapidement avec :
+Pour l'espace vendeur, le client ne doit pas forcément créer un compte. Il doit pouvoir commander rapidement avec :
 
 - nom ;
 - téléphone ;
@@ -54,7 +54,7 @@ Pour ANIF Seller, le client ne doit pas forcément créer un compte. Il doit pou
 
 ### 4. Adapter le design
 
-ANIFOWOCHE a une identité boutique mode. ANIF Seller doit avoir une interface plus SaaS :
+ANIFOWOCHE a une identité boutique mode. L'espace vendeur doit avoir une interface plus SaaS :
 
 - dashboard clair ;
 - navigation simple ;
@@ -121,7 +121,7 @@ Confirmation WhatsApp / paiement / livraison
 
 ## Décision recommandée
 
-Ne pas mélanger directement ANIF Seller dans ANIFOWOCHE tant que le concept n'est pas validé.
+Ne pas mélanger directement l'espace vendeur dans ANIFOWOCHE tant que le concept n'est pas validé.
 
 Approche prudente :
 
@@ -130,5 +130,5 @@ Approche prudente :
 3. extraire les parties réutilisables ;
 4. développer un MVP vendeur simple ;
 5. tester avec quelques vendeurs pilotes ;
-6. décider ensuite si ANIF Seller devient un nouveau projet séparé ou une évolution majeure d'ANIFOWOCHE.
+6. décider ensuite si l'espace vendeur devient un nouveau projet séparé ou une évolution majeure d'ANIFOWOCHE.
 

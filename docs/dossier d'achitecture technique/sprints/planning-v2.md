@@ -29,7 +29,7 @@ seulement la couche API + frontend. Idem pour wishlist/stock réel/galerie côt�
 Priorité : ce sprint conditionne l'ouverture publique. Ne pas ouvrir le site aux vrais clients avant que
 tout ce sprint soit fait.
 
-- Vraies clés FedaPay/KkiaPay sandbox → test de paiement réel de bout en bout → clés prod (US-32)
+- Vraies clés FedaPay/KkiaPay sandbox → test de paiement réel de bout en bout → clés prod (US-32) — ✅ fait (décembre 2026)
 - Vraies clés WhatsApp Business API → test de notification réelle (US-33)
 - Sauvegardes automatiques PostgreSQL (Render) + monitoring erreurs (Sentry ou équivalent) (US-37)
 - Revue de sécurité complète avant lancement (rate limiting, secrets, HTTPS, dépendances à jour) (US-38)
