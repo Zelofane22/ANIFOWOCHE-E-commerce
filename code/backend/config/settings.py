@@ -8,8 +8,12 @@ from decouple import Csv, config
 from django.core.exceptions import DisallowedHost, ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# Hébergement : la production tourne sur le VPS Hostinger (Dokploy, PRODUCTION=true),
+# l'environnement de développement déployé tourne sur Render (variable RENDER).
 ON_RENDER = bool(os.environ.get("RENDER"))
-IS_PRODUCTION = ON_RENDER or os.environ.get("PRODUCTION", "").lower() in ("1", "true", "yes")
+IS_PRODUCTION = os.environ.get("PRODUCTION", "").lower() in ("1", "true", "yes")
+# Instance déployée (prod Hostinger ou dev Render) : jamais DEBUG par défaut.
+IS_DEPLOYED = IS_PRODUCTION or ON_RENDER
 
 
 def _normalize_origins(origins):
@@ -65,7 +69,7 @@ def _expand_with_www_variants(origins):
     return expanded
 
 SECRET_KEY = config("SECRET_KEY", default="dev-secret-key-change-me")
-DEBUG = config("DEBUG", default=not IS_PRODUCTION, cast=bool)
+DEBUG = config("DEBUG", default=not IS_DEPLOYED, cast=bool)
 ALLOWED_HOSTS = list(config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv()))
 
 # Hors DEBUG (déploiement réel), refuser de démarrer avec une clé de secours ou trop
@@ -161,7 +165,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=IS_PRODUCTION, cast=bool)
+SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=IS_DEPLOYED, cast=bool)
 SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000 if IS_PRODUCTION else 0, cast=int)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = IS_PRODUCTION
 SECURE_HSTS_PRELOAD = IS_PRODUCTION
@@ -219,17 +223,24 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Cloudinary (stockage des images produits/bannières). Laisser les variables
 # vides en local pour garder le stockage disque (FileSystemStorage) ; les
-# renseigner sur Render pour bénéficier du CDN et de la persistance entre
-# déploiements — voir docs/stack-technique.md.
+# renseigner sur les instances déployées (prod Hostinger, dev Render) pour
+# bénéficier du CDN et de la persistance entre déploiements.
+#
+# CLOUDINARY_FOLDER isole les médias par environnement : « Prod-anifowoche »
+# sur la prod (Hostinger), « dev-anifowoche » partout ailleurs (défaut, pour
+# qu'un oubli de configuration n'écrive jamais dans le dossier de prod).
+# Les médias historiques stockés sous « media/ » restent servis tels quels.
 CLOUDINARY_CLOUD_NAME = config("CLOUDINARY_CLOUD_NAME", default="")
 CLOUDINARY_API_KEY = config("CLOUDINARY_API_KEY", default="")
 CLOUDINARY_API_SECRET = config("CLOUDINARY_API_SECRET", default="")
+CLOUDINARY_FOLDER = config("CLOUDINARY_FOLDER", default="dev-anifowoche").strip("/")
 
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
     CLOUDINARY_STORAGE = {
         "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
         "API_KEY": CLOUDINARY_API_KEY,
         "API_SECRET": CLOUDINARY_API_SECRET,
+        "PREFIX": f"{CLOUDINARY_FOLDER}/{MEDIA_URL}",
     }
     if DEBUG:
         STORAGES["default"] = {
@@ -237,7 +248,7 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         }
     else:
         STORAGES["default"] = {
-            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+            "BACKEND": "apps.core.storage.FolderedCloudinaryStorage",
         }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -527,14 +538,18 @@ UNFOLD = {
 
 
 # ─── Sentry (monitoring d'erreurs et de performance) ─────────────────────────
-# Peut être surchargé via SENTRY_DSN (Render) si le projet Sentry change.
+# Peut être surchargé via SENTRY_DSN si le projet Sentry change.
 SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
-if IS_PRODUCTION and SENTRY_DSN:
+# Actif sur toute instance déployée ; l'environnement Sentry distingue la prod
+# (Hostinger) du dev (Render).
+if IS_DEPLOYED and SENTRY_DSN:
     import sentry_sdk
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
-        environment="production",
+        environment=os.environ.get(
+            "SENTRY_ENVIRONMENT", "production" if IS_PRODUCTION else "development"
+        ),
         release=os.environ.get("RENDER_GIT_COMMIT", "") or os.environ.get("GIT_COMMIT", "") or None,
         # 10 % des requêtes tracées pour le monitoring de performance.
         traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
