@@ -13,7 +13,7 @@
 | Base de données | PostgreSQL | v18+ | Stockage persistant |
 | Authentification | JWT (djangorestframework-simplejwt) | — | Sessions client sécurisées |
 | Paiement | FedaPay API / KkiaPay API | — | MTN Money, Moov, Visa/MC |
-| Monitoring | Sentry (`sentry-sdk[django]` + `@sentry/react`) | — | Erreurs & performance backend/frontend (actif seulement si DSN fourni) |
+| Monitoring | Sentry (`sentry-sdk` + `@sentry/react`) | — | Erreurs & performance backend/frontend (actif seulement si DSN fourni) |
 | Runtime backend | Python | 3.13+ | Exécution Django |
 | Runtime frontend | Node.js | 24+ (LTS) | Build/CI frontend |
 | Hébergement backend | Render | Blueprint + PostgreSQL | API Django + PostgreSQL |
