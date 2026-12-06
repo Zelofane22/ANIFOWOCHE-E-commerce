@@ -1,3 +1,0 @@
-Backup failed for ANIFOWOCHE DB backup run: ${{ github.run_id }}
-Repository: ${{ github.repository }}
-Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
