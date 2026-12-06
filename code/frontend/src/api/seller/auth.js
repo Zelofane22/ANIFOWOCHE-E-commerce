@@ -30,7 +30,7 @@ export const createSellerSubscription = (plan) =>
   apiClient.post("/seller/subscription/", { plan }).then((res) => res.data);
 
 /**
- * Devis d'un changement de plan (prorata d'upgrade ANIF Seller).
+ * Devis d'un changement de plan (prorata d'upgrade vendeur).
  * @returns {Promise<{plan: string, full_price_xof: number, credit_xof: number, amount_xof: number, remaining_days: number, ends_at: string|null, is_upgrade: boolean}>}
  */
 export const getSellerSubscriptionQuote = (plan) =>

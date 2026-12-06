@@ -40,8 +40,8 @@ export default function SellerHowItWorks() {
   return (
     <div>
       <Seo
-        title="Comment ça marche — ANIF Seller"
-        description="De l'inscription à votre première vente : les étapes pour vendre en ligne avec ANIF Seller."
+        title="Comment ça marche — Vendre en ligne"
+        description="De l'inscription à votre première vente : les étapes pour vendre en ligne avec votre boutique."
         path="/comment-ca-marche"
       />
       <PageHero

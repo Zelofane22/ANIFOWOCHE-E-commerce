@@ -376,7 +376,7 @@ export default function SellerSettings() {
           <SettingsRow
             icon={InfoIcon}
             label="À propos"
-            desc="ANIF Seller — v1.4.2"
+            desc="Espace vendeur — v1.4.2"
             onClick={() => {}}
           />
         </div>

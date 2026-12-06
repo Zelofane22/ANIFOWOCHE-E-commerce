@@ -38,7 +38,7 @@ export default function SellerBusiness() {
   return (
     <div>
       <Seo
-        title="ANIFOWOCHE Business — ANIF Seller"
+        title="ANIFOWOCHE Business — Vendre en ligne"
         description="Vendez sur la marketplace ANIFOWOCHE : paiement Mobile Money et carte, livraison prise en charge, commandes centralisées."
         path="/business"
       />

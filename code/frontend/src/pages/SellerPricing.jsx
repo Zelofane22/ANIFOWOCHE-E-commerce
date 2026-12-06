@@ -95,8 +95,8 @@ export default function SellerPricing() {
   return (
     <div>
       <Seo
-        title="Tarifs — ANIF Seller"
-        description="Gratuit, Starter, Pro et Business : comparez les offres ANIF Seller et choisissez celle qui correspond à votre commerce."
+        title="Tarifs — Vendre en ligne"
+        description="Gratuit, Starter, Pro et Business : comparez nos offres et choisissez celle qui correspond à votre commerce."
         path="/tarifs"
       />
       <PageHero

@@ -713,7 +713,7 @@ class SellerSubscriptionView(APIView):
 
 
 class SellerSubscriptionQuoteView(APIView):
-    """Devis d'un changement de plan (prorata d'upgrade ANIF Seller)."""
+    """Devis d'un changement de plan (prorata d'upgrade vendeur)."""
 
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]

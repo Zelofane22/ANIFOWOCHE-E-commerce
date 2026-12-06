@@ -97,7 +97,7 @@ class Shop(models.Model):
 
 
 class SellerSubscription(models.Model):
-    """Abonnement payant d'un vendeur ANIF Seller (mirroring apps.payments.Payment)."""
+    """Abonnement payant d'un vendeur (mirroring apps.payments.Payment)."""
 
     class Provider(models.TextChoices):
         FEDAPAY = "fedapay", "FedaPay"

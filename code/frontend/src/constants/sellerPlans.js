@@ -1,5 +1,5 @@
 // Offres vendeur affichées sur le site vitrine seller.anifowoche.com.
-// Source : docs/ANIFOWOCHE_boutique/ANIF Seller/Cadrage/04-modele-economique.md
+// Source : docs/ANIFOWOCHE_boutique/Espace vendeur/Cadrage/04-modele-economique.md
 // Les limites (produits, commandes, prix) doivent rester alignées avec
 // code/backend/apps/sellers/limits.py (PLAN_LIMITS).
 
@@ -16,7 +16,7 @@ export const SELLER_PLANS = [
     features: [
       "50 produits actifs",
       "5 commandes par mois",
-      "Vitrine publique (identité ANIF affichée)",
+      "Vitrine publique (identité ANIFOWOCHE affichée)",
       "Bouton WhatsApp sur la boutique",
       "Gestion basique des commandes",
       "Métriques de base : chiffre d'affaires et nombre de commandes",

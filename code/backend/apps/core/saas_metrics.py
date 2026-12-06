@@ -1,4 +1,4 @@
-"""Métriques du SaaS ANIF Seller (abonnements, boutiques vendeur, activation).
+"""Métriques du SaaS vendeurs (abonnements, boutiques vendeur, activation).
 
 Regroupées ici pour être partagées entre le tableau de bord admin
 (apps.core.dashboard) et la page Rapports (apps.core.views), sans dupliquer
@@ -97,7 +97,7 @@ def current_mrr(as_of):
 
 
 def build_saas_report(start, end):
-    """Construit les métriques SaaS ANIF Seller sur la période [start, end).
+    """Construit les métriques SaaS vendeurs sur la période [start, end).
 
     ``start`` et ``end`` sont des datetimes. Compare à la période précédente de
     même durée (revenus et nouveaux abonnements) et calcule le MRR / churn à la

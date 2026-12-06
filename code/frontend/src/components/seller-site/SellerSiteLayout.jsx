@@ -14,10 +14,10 @@ const SITE_NAV = [
 
 function Logo({ onClick }) {
   return (
-    <Link to="/" onClick={onClick} className="flex shrink-0 items-center gap-2" aria-label="ANIF Seller — accueil">
+    <Link to="/" onClick={onClick} className="flex shrink-0 items-center gap-2" aria-label="Espace vendeur — accueil">
       <img src="/anifowoche-logo-seller.png" alt="" className="h-8 w-8 rounded-md object-contain" />
       <span className="text-lg font-extrabold tracking-tight text-ink">
-        ANIF <span className="text-brand-dark">Seller</span>
+        Espace <span className="text-brand-dark">vendeur</span>
       </span>
     </Link>
   );
@@ -157,7 +157,7 @@ function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-[1.3fr_repeat(3,1fr)]">
         <div>
           <p className="text-lg font-extrabold">
-            ANIF <span className="text-brand">Seller</span>
+            Espace <span className="text-brand">vendeur</span>
           </p>
           <p className="mt-3 max-w-xs text-sm leading-6 text-white/60">
             La plateforme qui aide les commerçants du Bénin, puis de toute l'Afrique, à vendre en ligne.

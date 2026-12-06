@@ -127,7 +127,7 @@ export default function SellerShell({ children, seller: sellerProp, header = nul
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-black/[0.08] bg-white px-4 pt-5 pb-4 lg:flex">
         <Link to="/dashboard" className="flex items-center gap-2.5 px-3 text-[17px] font-extrabold text-ink">
           <StoreIcon size={20} className="text-brand-dark" />
-          ANIF Seller
+          Espace vendeur
         </Link>
 
         <Link

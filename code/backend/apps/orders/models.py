@@ -162,7 +162,7 @@ class AbandonedCart(models.Model):
 
     Le panier est rattaché à une adresse email (et optionnellement au compte
     client s'il est authentifié) et à une boutique pour isoler les paniers
-    ANIF Seller par boutique. Le token permet de restaurer le panier sans
+    vendeur par boutique. Le token permet de restaurer le panier sans
     exposer d'email ni de données personnelles dans l'URL.
     """
 
@@ -185,7 +185,7 @@ class AbandonedCart(models.Model):
         related_name="abandoned_carts",
         null=True,
         blank=True,
-        help_text="Boutique concernée (isole les paniers ANIF Seller par boutique).",
+        help_text="Boutique concernée (isole les paniers vendeur par boutique).",
     )
     items = models.JSONField(
         default=list,

@@ -47,9 +47,9 @@ function setMeta(name, content) {
 export function initPwaMeta() {
   if (!isSellerSubdomain()) return;
 
-  document.title = "ANIF Seller — Votre vitrine en ligne";
+  document.title = "Espace vendeur — Votre vitrine en ligne";
 
-  setMeta("apple-mobile-web-app-title", "ANIF Seller");
+  setMeta("apple-mobile-web-app-title", "Espace vendeur");
   setMeta("theme-color", "#1c1c1c");
 
   setLink("manifest", "/manifest-seller.webmanifest");

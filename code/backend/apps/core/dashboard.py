@@ -30,7 +30,7 @@ PERIOD_DAYS = 30
 def dashboard_callback(request, context):
     """Callback de l'admin Django : injecte les KPIs du tableau de bord dans le contexte.
 
-    Backoffice centré sur le SaaS ANIF Seller : plateforme (boutiques, produits,
+    Backoffice centré sur le SaaS vendeurs : plateforme (boutiques, produits,
     commandes vendeur, activation), business (mix des plans, ARPU, MRR, churn)
     et transactions d'abonnement. Les statistiques de boutique (ventes, commandes,
     produits, stock) restent dans l'espace seller de chaque boutique.
@@ -71,7 +71,7 @@ def dashboard_callback(request, context):
         status=SettingChangeRequest.Status.PENDING
     ).count()
 
-    # KPIs plateforme ANIF Seller : tous vendeurs, hors boutique officielle.
+    # KPIs plateforme vendeurs : tous vendeurs, hors boutique officielle.
     vendor_shops = Shop.objects.exclude(is_official=True)
     vendor_products = Product.objects.filter(is_active=True, shop__is_official=False)
     vendor_orders = Order.objects.filter(items__product__shop__is_official=False).distinct()

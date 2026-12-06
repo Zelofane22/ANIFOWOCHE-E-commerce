@@ -9,11 +9,11 @@
 
 {% block content %}
     <p class="anw-greeting">Bonjour, Admin 👋</p>
-    <p class="anw-subgreeting">Voici un aperçu de la plateforme ANIF Seller sur les {{ period_days }} derniers jours.</p>
+    <p class="anw-subgreeting">Voici un aperçu de la plateforme vendeurs sur les {{ period_days }} derniers jours.</p>
 
     <div class="anw-grid anw-kpi-grid anw-kpi-grid--3">
         <a class="anw-card anw-card-link" href="{{ action_links.seller_subscriptions }}">
-            <div class="anw-kpi-label">CA Abonnements ANIF Seller</div>
+            <div class="anw-kpi-label">CA Abonnements vendeurs</div>
             <div class="anw-kpi-value">{{ kpi_seller_revenue|intcomma }} FCFA</div>
             {% if kpi_seller_revenue_change is not None %}
                 <div class="anw-kpi-change {% if kpi_seller_revenue_change > 0 %}up{% elif kpi_seller_revenue_change < 0 %}down{% else %}flat{% endif %}">
@@ -56,7 +56,7 @@
         </a>
     </div>
 
-    <div class="anw-card-title" style="margin-top: 24px;">Plateforme ANIF Seller</div>
+    <div class="anw-card-title" style="margin-top: 24px;">Plateforme vendeurs</div>
     <p class="anw-subgreeting">Boutiques vendeur, hors boutique officielle anifowoche.com.</p>
     <div class="anw-grid anw-kpi-grid">
         <a class="anw-card anw-card-link" href="{% url 'admin:sellers_shop_changelist' %}">
@@ -97,7 +97,7 @@
             </div>
         </a>
     </div>
-    <div class="anw-card-title" style="margin-top: 24px;">Business ANIF Seller</div>
+    <div class="anw-card-title" style="margin-top: 24px;">Business vendeurs</div>
     <p class="anw-subgreeting">Abonnements payants, sur les {{ period_days }} derniers jours sauf mention contraire.</p>
     <div class="anw-grid anw-kpi-grid">
         <a class="anw-card anw-card-link" href="{% url 'admin:sellers_sellerprofile_changelist' %}">

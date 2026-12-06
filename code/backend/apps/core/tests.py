@@ -398,7 +398,7 @@ class SeedE2ECommandTests(TestCase):
 
 
 class ReportsAdminTests(TestCase):
-    """Les rapports admin ne couvrent que le SaaS ANIF Seller."""
+    """Les rapports admin ne couvrent que le SaaS vendeurs."""
 
     def setUp(self):
         self.superuser = SuperUserFactory(username="reports-admin")
@@ -436,7 +436,7 @@ class ReportsAdminTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
         body = response.content.decode()
-        self.assertIn("Rapport SaaS ANIF Seller", body)
+        self.assertIn("Rapport SaaS vendeurs", body)
         self.assertIn("CA abonnements", body)
         self.assertIn(
             "attachment; filename=rapports-saas-20200101-20300101.csv",
@@ -451,7 +451,7 @@ class ReportsAdminTests(TestCase):
 
 
 class DashboardStoreScopeTests(TestCase):
-    """Le dashboard admin ne concerne que le SaaS ANIF Seller (boutiques vendeur)."""
+    """Le dashboard admin ne concerne que le SaaS vendeurs (boutiques vendeur)."""
 
     def setUp(self):
         self.superuser = SuperUserFactory(username="dashboard-admin")

@@ -112,7 +112,7 @@ export default function SellerLanding() {
   return (
     <div>
       <Seo
-        title="ANIF Seller — Vendez en ligne au Bénin et en Afrique"
+        title="Vendez en ligne au Bénin et en Afrique"
         description="Créez votre boutique en ligne gratuitement, recevez vos commandes, pilotez vos ventes et accédez à la marketplace ANIFOWOCHE."
         path="/"
       />
@@ -153,7 +153,7 @@ export default function SellerLanding() {
       </section>
 
       <Section
-        title="Pourquoi vendre avec ANIF Seller ?"
+        title="Pourquoi vendre avec nous ?"
         subtitle="Tout ce qu'il faut pour transformer vos ventes WhatsApp en un vrai commerce en ligne."
       >
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

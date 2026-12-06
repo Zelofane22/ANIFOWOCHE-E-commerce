@@ -51,7 +51,7 @@ const FALLBACK_FEATURES = {
   FREE: [
     "50 produits",
     "5 commandes par mois",
-    "Vitrine publique avec identité ANIF",
+    "Vitrine publique avec identité ANIFOWOCHE",
     "Bouton WhatsApp",
     "Gestion basique des commandes",
     "Statistiques de base",

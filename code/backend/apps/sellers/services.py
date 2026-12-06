@@ -53,7 +53,7 @@ def start_fedapay_subscription(subscription):
     client = FedaPayClient()
     transaction = client.create_transaction(
         amount_xof=subscription.amount_xof,
-        description=f"Abonnement ANIF Seller {subscription.get_plan_display()}",
+        description=f"Abonnement vendeur {subscription.get_plan_display()}",
         callback_url=_seller_plan_url(),
         customer_phone=seller.phone,
         customer_email=getattr(seller.user, "email", ""),
@@ -117,7 +117,7 @@ def get_active_subscription(seller):
 
 
 def compute_quote(seller, plan):
-    """Devis d'un changement de plan (prorata d'upgrade ANIF Seller).
+    """Devis d'un changement de plan (prorata d'upgrade vendeur).
 
     Retourne dict {plan, full_price_xof, credit_xof, amount_xof, remaining_days,
     ends_at, is_upgrade}. Lève SubscriptionError si le plan n'est pas

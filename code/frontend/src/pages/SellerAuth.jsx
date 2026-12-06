@@ -106,7 +106,7 @@ export default function SellerAuth() {
         <section className="hidden lg:block">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark">
             <StoreIcon size={18} />
-            ANIF Seller
+            Espace vendeur
           </Link>
           <h1 className="mt-8 max-w-lg text-4xl font-bold leading-tight text-ink">
             Un espace simple pour transformer les commandes WhatsApp en boutique suivie.
@@ -125,7 +125,7 @@ export default function SellerAuth() {
         <section className="mx-auto w-full max-w-xl rounded-xl border border-black/10 bg-white p-5 shadow-sm sm:p-7">
           <div className="mb-6 flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-brand-dark">ANIF Seller</p>
+              <p className="text-sm font-semibold text-brand-dark">Espace vendeur</p>
               <h2 className="mt-1 text-2xl font-bold text-ink">
                 {mode === "register" ? "Créer mon espace vendeur" : "Connexion vendeur"}
               </h2>

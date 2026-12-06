@@ -37,7 +37,7 @@ PLAN_LIMITS = {
 
 # Fonctionnalités incluses par offre (cf. modèle économique « Tarification par offre »).
 # Quelques repères :
-# - FREE : vitrine publique (identité ANIF), bouton WhatsApp, gestion basique des
+# - FREE : vitrine publique (identité ANIFOWOCHE), bouton WhatsApp, gestion basique des
 #   commandes. Aucune fonctionnalité payante.
 # - STARTER : vendre simplement → personnalisation de base, statistiques
 #   essentielles, paiement en ligne.

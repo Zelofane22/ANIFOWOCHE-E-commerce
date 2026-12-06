@@ -72,7 +72,7 @@ def _as_text(value):
 
 @staff_member_required
 def reports_view(request):
-    """Page « Rapports » du backoffice : métriques SaaS ANIF Seller uniquement.
+    """Page « Rapports » du backoffice : métriques SaaS vendeurs uniquement.
 
     Les statistiques de vente de la boutique officielle sont consultables dans
     son espace seller : ce rapport ne couvre que les abonnements, les boutiques
@@ -86,7 +86,7 @@ def reports_view(request):
     if request.GET.get("export") == "csv":
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(["Rapport SaaS ANIF Seller", f"{start_date:%d/%m/%Y} - {end_date:%d/%m/%Y}"])
+        writer.writerow(["Rapport SaaS vendeurs", f"{start_date:%d/%m/%Y} - {end_date:%d/%m/%Y}"])
         writer.writerow([])
         writer.writerow(["Indicateur", "Valeur"])
         writer.writerow(["CA abonnements encaissés (FCFA)", report["revenue"]])

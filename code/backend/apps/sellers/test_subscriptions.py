@@ -652,7 +652,7 @@ class SellerSubscriptionCancelTests(APITestCase):
 
 
 class SellerUpgradeProrataTests(APITestCase):
-    """Upgrade au prorata (ANIF Seller) : devis, création, activation, relance."""
+    """Upgrade au prorata (vendeur) : devis, création, activation, relance."""
 
     def setUp(self):
         self.user = UserFactory(username="prorata-vendeuse")

@@ -116,8 +116,8 @@ export default function SellerFeatures() {
   return (
     <div>
       <Seo
-        title="Fonctionnalités — ANIF Seller"
-        description="Boutique en ligne, catalogue, commandes, WhatsApp, statistiques, promotions et équipe : découvrez les outils ANIF Seller."
+        title="Fonctionnalités — Vendre en ligne"
+        description="Boutique en ligne, catalogue, commandes, WhatsApp, statistiques, promotions et équipe : découvrez nos outils vendeur."
         path="/fonctionnalites"
       />
       <PageHero

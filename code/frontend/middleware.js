@@ -47,15 +47,15 @@ const SELLER_APP_PATHS = new Set(["login", "register", "dashboard", "orders", "p
 // Identité PWA vendeur. Doit rester cohérente avec public/manifest-seller.webmanifest
 // et public/icon-seller.svg.
 const SELLER_PWA = {
-  title: "ANIF Seller — Votre vitrine en ligne",
-  appleMobileWebAppTitle: "ANIF Seller",
+  title: "Espace vendeur — Votre vitrine en ligne",
+  appleMobileWebAppTitle: "Espace vendeur",
   description: "Votre vitrine vendeur ANIFOWOCHE : catalogue, commandes et partage WhatsApp en un lien.",
   manifest: "/manifest-seller.webmanifest",
   icon: "/icon-seller.svg",
   appleTouchIcon: "/anifowoche-logo-seller.png",
   themeColor: "#1c1c1c",
   ogImage: "https://anifowoche.com/anifowoche-logo-seller.png",
-  siteName: "ANIF Seller",
+  siteName: "Espace vendeur ANIFOWOCHE",
 };
 
 // Même variable que celle du build Vite (VITE_API_BASE_URL), lue au runtime edge.
@@ -178,7 +178,7 @@ async function fetchOriginalHtml(request) {
 
 // Réécrit le HTML vendeur.
 function rewriteSellerHtml(html, url, shop) {
-  const fullTitle = shop?.name ? `${shop.name} — ANIF Seller` : SELLER_PWA.title;
+  const fullTitle = shop?.name ? shop.name : SELLER_PWA.title;
   const description = shop?.description || SELLER_PWA.description;
   const canonicalUrl = url.href;
   const safeTitle = escapeHtml(fullTitle);

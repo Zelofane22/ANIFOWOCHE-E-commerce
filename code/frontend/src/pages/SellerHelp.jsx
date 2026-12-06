@@ -45,7 +45,7 @@ const GUIDES = [
 const FAQ = [
   {
     q: "Je n'ai pas de site web, puis-je vendre ?",
-    a: "Oui, c'est le principe. Votre boutique ANIF Seller est votre vitrine en ligne : vous partagez simplement son lien.",
+    a: "Oui, c'est le principe. Votre boutique est votre vitrine en ligne : vous partagez simplement son lien.",
   },
   {
     q: "Mes clients doivent-ils créer un compte ?",
@@ -73,8 +73,8 @@ export default function SellerHelp() {
   return (
     <div>
       <Seo
-        title="Aide et ressources — ANIF Seller"
-        description="Guides vendeur et réponses aux questions fréquentes pour réussir sur ANIF Seller."
+        title="Aide et ressources — Espace vendeur"
+        description="Guides vendeur et réponses aux questions fréquentes pour réussir vos ventes en ligne."
         path="/aide"
       />
       <PageHero
