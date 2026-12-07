@@ -162,9 +162,21 @@ class SellerApiTests(APITestCase):
         self.assertEqual(free.status_code, 200)
         self.assertTrue(free.data["available"])
 
+    def test_shop_slug_availability_is_public_for_registration(self):
+        # Utilisé pendant l'inscription vendeur, donc accessible sans compte.
+        other_user = UserFactory(username="autre")
+        other_seller = SellerProfileFactory(user=other_user, display_name="Autre", phone="+2290191000000")
+        ShopFactory(seller=other_seller, name="Mode Elite", whatsapp_phone="+2290191000000")
         self.client.force_authenticate(user=None)
-        anonymous = self.client.get("/api/seller/shop/slug-availability/", {"slug": "afi-wax"})
-        self.assertEqual(anonymous.status_code, 401)
+
+        taken = self.client.get("/api/seller/shop/slug-availability/", {"slug": "Mode Élite"})
+        self.assertEqual(taken.status_code, 200)
+        self.assertEqual(taken.data["slug"], "mode-elite")
+        self.assertFalse(taken.data["available"])
+
+        free = self.client.get("/api/seller/shop/slug-availability/", {"slug": "nouvelle-boutique"})
+        self.assertEqual(free.status_code, 200)
+        self.assertTrue(free.data["available"])
 
     def test_public_shop_is_available_by_slug(self):
         user = UserFactory(username="vendeuse")

@@ -108,8 +108,12 @@ class SellerProfileView(generics.RetrieveUpdateAPIView):
 
 
 class ShopSlugAvailabilityView(APIView):
-    """Indique si un slug de boutique est disponible (la boutique du vendeur est exclue)."""
-    permission_classes = [permissions.IsAuthenticated]
+    """Indique si un slug de boutique est disponible (la boutique du vendeur est exclue).
+
+    Public : utilisé pendant l'inscription vendeur, avant toute connexion.
+    La limite anonyme globale (DEFAULT_THROTTLE_RATES["anon"]) s'applique.
+    """
+    permission_classes = [permissions.AllowAny]
 
     def get(self, request):
         # Slug normalisé puis comparaison hors boutique du vendeur connecté.
