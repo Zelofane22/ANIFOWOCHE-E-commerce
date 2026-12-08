@@ -161,12 +161,6 @@ export default function Navbar() {
                     <MenuIcon size={16} />
                     Toutes les catégories
                   </Link>
-                  <Link
-                    to="/catalogue"
-                    className="rounded px-3 py-1.5 font-medium text-white transition hover:bg-white/10 hover:text-brand"
-                  >
-                    Catalogue
-                  </Link>
                 </>
               )}
           {categories.length > 0 && <div className="mx-1 h-5 w-px bg-white/20" />}
@@ -226,20 +220,6 @@ export default function Navbar() {
             >
               <UserIcon size={15} />
               {user ? `Mon compte (${user.username})` : "Mon compte"}
-            </Link>
-            <Link
-              to="/catalogue"
-              onClick={() => setMenuOpen(false)}
-              className="border-b border-white/10 py-3 text-white transition hover:text-brand"
-            >
-              Catalogue
-            </Link>
-            <Link
-              to="/catalogue"
-              onClick={() => setMenuOpen(false)}
-              className="border-b border-white/10 py-3 text-white transition hover:text-brand"
-            >
-              Catalogue
             </Link>
             {categories.map((category) => (
               <Link
