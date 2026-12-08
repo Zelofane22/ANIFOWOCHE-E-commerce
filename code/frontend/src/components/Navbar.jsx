@@ -19,7 +19,7 @@ export default function Navbar() {
   // Logo et nom du site pilotables depuis la config, avec fallback en dur.
   const logoSrc = theme?.logo || "/anifowoche-logo.png";
   const siteName = theme?.site_name || "ANIFOWOCHE";
-  const sellerUrl = import.meta.env.DEV ? "/?seller=1" : "https://seller.anifowoche.com";
+  const sellerUrl = import.meta.env.DEV ? "/?seller=1" : `https://seller.${window.location.hostname.replace(/^www\./, '')}`;
 
   useEffect(() => {
     fetchCategories()
