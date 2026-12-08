@@ -27,10 +27,12 @@ const Addresses = lazy(() => import("./pages/Addresses.jsx"));
 const Cart = lazy(() => import("./pages/Cart.jsx"));
 const Catalogue = lazy(() => import("./pages/Catalogue.jsx"));
 const Checkout = lazy(() => import("./pages/Checkout.jsx"));
+const CookiesPolicy = lazy(() => import("./pages/legal/CookiesPolicy.jsx"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation.jsx"));
 const OrderDetail = lazy(() => import("./pages/OrderDetail.jsx"));
 const Orders = lazy(() => import("./pages/Orders.jsx"));
 const Product = lazy(() => import("./pages/Product.jsx"));
+const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy.jsx"));
 const PublicShop = lazy(() => import("./pages/PublicShop.jsx"));
 const SellersDirectory = lazy(() => import("./pages/SellersDirectory.jsx"));
 const SellerAuth = lazy(() => import("./pages/SellerAuth.jsx"));
@@ -54,6 +56,7 @@ const SellerReports = lazy(() => import("./pages/SellerReports.jsx"));
 const SellerSettings = lazy(() => import("./pages/SellerSettings.jsx"));
 const SellerNotifications = lazy(() => import("./pages/SellerNotifications.jsx"));
 const SellerShopPage = lazy(() => import("./pages/SellerShopPage.jsx"));
+const TermsOfUse = lazy(() => import("./pages/legal/TermsOfUse.jsx"));
 const Wishlist = lazy(() => import("./pages/Wishlist.jsx"));
 
 function SellerHome() {
@@ -157,6 +160,9 @@ export default function App() {
                     <Route path="/produits/:slug" element={<Product />} />
                     <Route path="/sellers" element={<SellersDirectory />} />
                     <Route path="/sellers/:slug" element={<PublicShop />} />
+                    <Route path="/confidentialite" element={<PrivacyPolicy />} />
+                    <Route path="/cookies" element={<CookiesPolicy />} />
+                    <Route path="/conditions-generales" element={<TermsOfUse />} />
                     <Route path="/panier" element={<Cart />} />
                     <Route path="/commande" element={<RequireAccount message="Connectez-vous pour passer commande."><Checkout /></RequireAccount>} />
                     <Route path="/commande/confirmation" element={<OrderConfirmation />} />
