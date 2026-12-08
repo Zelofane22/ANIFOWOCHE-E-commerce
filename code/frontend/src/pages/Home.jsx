@@ -12,7 +12,7 @@ import Reveal from "../components/home/Reveal.jsx";
 import SectionHeader from "../components/home/SectionHeader.jsx";
 
 // Ordre par défaut appliqué quand l'API /site-config/ n'a rien renvoyé.
-const DEFAULT_SECTION_ORDER = ["categories", "featured"];
+const DEFAULT_SECTION_ORDER = ["deals", "categories", "featured", "new_arrivals"];
 
 export default function Home() {
   const [products, setProducts] = useState([]);
@@ -58,6 +58,10 @@ export default function Home() {
         return <CategoriesSection key="categories" categories={categories} products={products} />;
       case "featured":
         return <FeaturedSection key="featured" products={products.slice(0, 10)} />;
+      case "deals":
+        return <DealsSection key="deals" products={deals} />;
+      case "new_arrivals":
+        return <NewArrivalsSection key="new_arrivals" products={newArrivals} />;
       default:
         return null;
     }
@@ -69,10 +73,8 @@ export default function Home() {
         <div className="bg-surface-muted pb-10">
           <Seo path="/" />
           <HeroSection products={products} />
-          <div className="mx-auto max-w-7xl space-y-4 px-4">
-            <DealsSection products={deals} />
+          <div className="mx-auto mt-4 max-w-7xl space-y-4 px-4">
             {sectionTypes.map((type) => renderSection(type))}
-            <NewArrivalsSection products={newArrivals} />
           </div>
         </div>
       </MotionConfig>
@@ -123,7 +125,7 @@ function Countdown() {
 function DealsSection({ products }) {
   if (products.length === 0) return null;
   return (
-    <Panel className="mt-4 bg-gradient-to-br from-red-50 to-white">
+    <Panel className="bg-gradient-to-br from-red-50 to-white">
       <SectionHeader title="⚡ Bonnes affaires" to="/catalogue">
         <Countdown />
       </SectionHeader>

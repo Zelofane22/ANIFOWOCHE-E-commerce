@@ -12,18 +12,6 @@ class SiteThemeAdmin(ModelAdmin):
 
     fieldsets = (
         ("Identité", {"fields": ("site_name", "logo")}),
-        (
-            "Couleurs",
-            {
-                "fields": (
-                    "color_brand",
-                    "color_brand_dark",
-                    "color_brand_medium",
-                    "color_brand_light",
-                    "color_brand_pale",
-                )
-            },
-        ),
         ("Confiance", {"fields": ("trust_arguments",)}),
     )
 
@@ -36,7 +24,7 @@ class SiteThemeAdmin(ModelAdmin):
 
 @admin.register(HomeSection)
 class HomeSectionAdmin(ModelAdmin):
-    """Les 3 sections d'accueil sont prédéfinies : l'admin ne fait que les
+    """Les sections d'accueil sont prédéfinies : l'admin ne fait que les
     activer/désactiver et les ordonner (ni ajout ni suppression)."""
 
     list_display = ["section_type", "is_enabled", "order"]

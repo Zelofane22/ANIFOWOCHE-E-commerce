@@ -30,7 +30,7 @@ class IsSuperAdmin(permissions.BasePermission):
 
 class SiteConfigView(APIView):
     """Lecture publique de la configuration d'apparence du site (US-50/US-51/
-    US-53/US-E14) : thème (identité, couleurs), sections pilotables de la page
+    US-53/US-E14) : thème (identité, arguments de confiance), sections pilotables de la page
     d'accueil, items de navigation et blocs footer éditables depuis l'admin.
 
     Retourne uniquement la configuration **publiée** (modèles live)."""
@@ -75,13 +75,12 @@ class DraftConfigView(APIView):
         serializer.is_valid(raise_exception=True)
 
         # Merge du thème entrant avec l'existant afin de préserver les champs
-        # non renvoyés (ex. logo) et les couleurs non modifiées.
+        # non renvoyés (ex. logo).
         current_theme = dict(draft.theme or {})
+        current_theme.pop("colors", None)
         incoming_theme = serializer.validated_data.get("theme")
         if incoming_theme is not None:
-            incoming_colors = incoming_theme.get("colors") or {}
-            merged_colors = {**(current_theme.get("colors") or {}), **incoming_colors}
-            draft.theme = {**current_theme, **incoming_theme, "colors": merged_colors}
+            draft.theme = {**current_theme, **incoming_theme}
 
         if "sections" in serializer.validated_data:
             draft.sections = serializer.validated_data["sections"]
@@ -108,7 +107,7 @@ class PreviewVersionView(APIView):
         HomeSection.ensure_defaults()
         return {
             "theme": render_theme_snapshot(version.theme, request),
-            "sections": version.sections or [],
+            "sections": HomeSection.complete_snapshot(version.sections),
             "menu_items": MenuItemSerializer(
                 MenuItem.objects.filter(is_visible=True), many=True
             ).data,

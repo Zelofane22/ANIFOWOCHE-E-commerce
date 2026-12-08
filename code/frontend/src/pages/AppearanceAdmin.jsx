@@ -14,18 +14,12 @@ import { EyeIcon, RefreshCwIcon } from "../components/icons.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { extractErrorMessage } from "../utils/apiError.js";
 
-const COLOR_FIELDS = [
-  { key: "brand", label: "Marque" },
-  { key: "brand_dark", label: "Marque foncée" },
-  { key: "brand_medium", label: "Marque intermédiaire" },
-  { key: "brand_light", label: "Marque claire" },
-  { key: "brand_pale", label: "Marque très pâle" },
-];
-
 const SECTION_LABELS = {
+  deals: "Bonnes affaires",
   trust: "Arguments de confiance (barre du haut)",
   categories: "Catégories",
   featured: "Produits mis en avant",
+  new_arrivals: "Nouveautés",
 };
 
 function formatDate(value) {
@@ -92,8 +86,6 @@ export default function AppearanceAdmin() {
   if (error && !theme) return <ErrorState message={error} onRetry={load} />;
 
   const updateTheme = (patch) => setTheme((t) => ({ ...t, ...patch }));
-  const updateColor = (key, value) =>
-    setTheme((t) => ({ ...t, colors: { ...(t.colors || {}), [key]: value } }));
 
   const updateSection = (type, patch) =>
     setSections((list) => list.map((s) => (s.type === type ? { ...s, ...patch } : s)));
@@ -216,24 +208,6 @@ export default function AppearanceAdmin() {
                 className="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20"
               />
             </label>
-
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-ink">Couleurs de la marque</p>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                {COLOR_FIELDS.map((field) => (
-                  <label key={field.key} className="flex items-center gap-3 text-sm">
-                    <input
-                      type="color"
-                      value={theme?.colors?.[field.key] || "#000000"}
-                      onChange={(e) => updateColor(field.key, e.target.value)}
-                      className="h-9 w-12 cursor-pointer rounded border border-gray-300"
-                    />
-                    <span className="flex-1 text-muted">{field.label}</span>
-                    <span className="font-mono text-xs text-ink">{theme?.colors?.[field.key]}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
 
             <label className="mt-4 block text-sm font-semibold text-ink" htmlFor="trust-args">
               Arguments de confiance — barre du haut (un par ligne)
