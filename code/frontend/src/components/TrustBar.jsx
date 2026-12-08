@@ -26,6 +26,11 @@ const ICONS = [
 const ROTATE_MS = 4500;
 const DESKTOP_QUERY = "(min-width: 768px)";
 
+// Masquage au scroll : au-delà de cette position vers le bas, la barre sort.
+const HIDE_AFTER = 96;
+// Amplitude minimale de scroll avant de (dé)masquer (évite le tremblement).
+const HIDE_DELTA = 6;
+
 function TrustIcon({ path }) {
   return (
     <svg
@@ -59,12 +64,14 @@ function TrustItem({ label, path }) {
  * Inspirée de la `benefitBar` de Joybuy : bandeau sombre très fin, icônes
  * monochromes et libellés courts ; sur mobile les arguments défilent
  * verticalement un par un, sur desktop ils s'affichent sur une seule ligne.
+ * Elle glisse hors écran quand on descend et revient dès qu'on remonte.
  */
 export default function TrustBar() {
   const { theme } = useSiteConfig();
   const labels = theme?.trust_arguments?.length ? theme.trust_arguments : DEFAULT_LABELS;
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [active, setActive] = useState(0);
+  const [hidden, setHidden] = useState(false);
 
   // Rotation uniquement quand les arguments ne tiennent pas sur une ligne.
   useEffect(() => {
@@ -76,11 +83,54 @@ export default function TrustBar() {
     return () => window.clearInterval(timer);
   }, [isDesktop, labels.length]);
 
+  // Masquage au scroll vers le bas. On ne fait que translater la barre (et
+  // remonter la navbar via --trustbar-offset) : aucun reflow, donc aucun saut
+  // du contenu sous la barre.
+  useEffect(() => {
+    const root = document.documentElement;
+    let lastY = window.scrollY;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const delta = y - lastY;
+      lastY = y;
+
+      if (y <= HIDE_AFTER) {
+        root.classList.remove("trustbar-hidden");
+        setHidden(false);
+      } else if (delta > HIDE_DELTA) {
+        root.classList.add("trustbar-hidden");
+        setHidden(true);
+      } else if (delta < -HIDE_DELTA) {
+        root.classList.remove("trustbar-hidden");
+        setHidden(false);
+      }
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+      root.classList.remove("trustbar-hidden");
+    };
+  }, []);
+
   // La liste peut rétrécir si la config change : on reste dans les bornes.
   const current = active % labels.length;
 
   return (
-    <aside aria-label="Nos engagements" className="sticky top-0 z-40 border-b border-white/10 bg-charcoal text-white">
+    <aside
+      aria-label="Nos engagements"
+      className={`sticky top-0 z-40 border-b border-white/10 bg-charcoal text-white transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        hidden ? "-translate-y-full" : "translate-y-0"
+      }`}
+    >
       <div className="mx-auto flex h-[var(--trustbar-h)] max-w-7xl items-center justify-center overflow-hidden px-4">
         {isDesktop ? (
           <ul className="flex items-center">

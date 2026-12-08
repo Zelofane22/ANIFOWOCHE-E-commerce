@@ -89,13 +89,21 @@ body {
   --tabbar-safe: env(safe-area-inset-bottom, 0px);
   /* Hauteur de la barre d'arguments de confiance (TrustBar). */
   --trustbar-h: 2.25rem;
+  /* Décalage de la navbar sous cette barre (0 quand la barre est masquée). */
+  --trustbar-offset: 2.25rem;
 }
 
 /* Barre un peu plus haute sur desktop. */
 @media (min-width: 768px) {
   :root {
     --trustbar-h: 2.5rem;
+    --trustbar-offset: 2.5rem;
   }
+}
+
+/* Scroll vers le bas : la barre glisse hors écran, la navbar remonte d'autant. */
+:root.trustbar-hidden {
+  --trustbar-offset: 0px;
 }
 
 /* Transition de page (fondu + léger glissement). */
