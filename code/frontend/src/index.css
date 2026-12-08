@@ -164,3 +164,45 @@ body {
     stroke-dashoffset: 0;
   }
 }
+
+/* --- Swiper (page d'accueil) ------------------------------------------- */
+.hero-swiper,
+.rail-swiper {
+  --swiper-theme-color: var(--color-brand);
+  --swiper-navigation-size: 18px;
+  --swiper-pagination-bullet-inactive-color: var(--color-white);
+  --swiper-pagination-bullet-inactive-opacity: 0.6;
+}
+
+.hero-swiper .swiper-button-prev,
+.hero-swiper .swiper-button-next,
+.rail-swiper .swiper-button-prev,
+.rail-swiper .swiper-button-next {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-white) 92%, transparent);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+.hero-swiper .swiper-button-prev svg,
+.hero-swiper .swiper-button-next svg,
+.rail-swiper .swiper-button-prev svg,
+.rail-swiper .swiper-button-next svg {
+  width: 0.6rem;
+  height: 1rem;
+}
+
+.rail-swiper .swiper-button-disabled {
+  opacity: 0 !important;
+}
+
+@media (max-width: 1023px) {
+  .hero-swiper .swiper-button-prev,
+  .hero-swiper .swiper-button-next,
+  .rail-swiper .swiper-button-prev,
+  .rail-swiper .swiper-button-next {
+    display: none;
+  }
+}
