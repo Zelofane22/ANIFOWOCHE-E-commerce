@@ -12,7 +12,7 @@ import SmartLink from "./home/SmartLink.jsx";
 // Contenu de secours si aucune bannière publiée n'est disponible.
 const DEFAULT_HERO = {
   eyebrow: "ANIFOWOCHE",
-  title: "Le marché d'Afrique de l",
+  title: "Le marché du Benin",
   subtitle: "Achetez les objets du quotidient",
   ctaLabel: "Découvrir la collection",
   ctaUrl: "/catalogue",

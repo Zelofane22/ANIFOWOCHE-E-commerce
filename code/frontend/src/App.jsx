@@ -17,6 +17,7 @@ import Home from "./pages/Home.jsx";
 
 const hostname = window.location.hostname;
 const isSellerSubdomain = hostname === "seller.anifowoche.com" || hostname === "seller.localhost" || hostname.startsWith("seller.");
+const isLocalSellerMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get("seller") === "1";
 
 const Account = lazy(() => import("./pages/Account.jsx"));
 const AppearanceAdmin = lazy(() => import("./pages/AppearanceAdmin.jsx"));
@@ -87,7 +88,7 @@ function ScrollToTop() {
 export default function App() {
   const location = useLocation();
 
-  if (isSellerSubdomain) {
+  if (isSellerSubdomain || isLocalSellerMode) {
     return (
       <StoreStatusProvider>
         <AuthProvider>
