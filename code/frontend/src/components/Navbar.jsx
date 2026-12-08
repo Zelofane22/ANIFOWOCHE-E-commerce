@@ -6,6 +6,7 @@ import { useCart } from "../context/useCart.js";
 import { useSiteConfig } from "../context/useSiteConfig.js";
 import { ADMIN_URL } from "../utils/adminUrl.js";
 import { ChevronDownIcon, MenuIcon, UserIcon } from "./icons.jsx";
+import useHideOnScroll from "../hooks/useHideOnScroll.js";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -13,6 +14,7 @@ export default function Navbar() {
   const [categories, setCategories] = useState([]);
   const { itemCount } = useCart();
   const { user } = useAuth();
+  const subnavHidden = useHideOnScroll();
   const { theme, menu_items = [] } = useSiteConfig();
   const navigate = useNavigate();
 
@@ -129,7 +131,13 @@ export default function Navbar() {
         </div>
       </nav>
 
-      <div className="hidden bg-coal px-4 md:block">
+      {/* Ligne des catégories : se replie quand on descend (comme la barre de confiance). */}
+      <div
+        inert={subnavHidden}
+        className={`hidden overflow-hidden bg-coal px-4 transition-[height,opacity] duration-300 ease-out motion-reduce:transition-none md:block ${
+          subnavHidden ? "h-0 opacity-0" : "h-10 opacity-100"
+        }`}
+      >
         <div className="mx-auto flex h-10 max-w-7xl items-center gap-1 text-sm">
           <a
             href={sellerUrl}

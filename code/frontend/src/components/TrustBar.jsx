@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import useHideOnScroll from "../hooks/useHideOnScroll.js";
 import useMediaQuery from "../hooks/useMediaQuery.js";
 import { useSiteConfig } from "../context/useSiteConfig.js";
 
@@ -25,11 +26,6 @@ const ICONS = [
 // Durée d'affichage d'un argument sur mobile (rotation verticale type Joybuy).
 const ROTATE_MS = 4500;
 const DESKTOP_QUERY = "(min-width: 768px)";
-
-// Masquage au scroll : au-delà de cette position vers le bas, la barre sort.
-const HIDE_AFTER = 96;
-// Amplitude minimale de scroll avant de (dé)masquer (évite le tremblement).
-const HIDE_DELTA = 6;
 
 function TrustIcon({ path }) {
   return (
@@ -70,8 +66,8 @@ export default function TrustBar() {
   const { theme } = useSiteConfig();
   const labels = theme?.trust_arguments?.length ? theme.trust_arguments : DEFAULT_LABELS;
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const hidden = useHideOnScroll();
   const [active, setActive] = useState(0);
-  const [hidden, setHidden] = useState(false);
 
   // Rotation uniquement quand les arguments ne tiennent pas sur une ligne.
   useEffect(() => {
@@ -83,43 +79,13 @@ export default function TrustBar() {
     return () => window.clearInterval(timer);
   }, [isDesktop, labels.length]);
 
-  // Masquage au scroll vers le bas. On ne fait que translater la barre (et
-  // remonter la navbar via --trustbar-offset) : aucun reflow, donc aucun saut
-  // du contenu sous la barre.
+  // La navbar se cale sous la barre : quand la barre sort, son décalage tombe
+  // à 0 pour qu'elle remonte d'autant (cf. --trustbar-offset dans index.css).
   useEffect(() => {
     const root = document.documentElement;
-    let lastY = window.scrollY;
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-      const y = window.scrollY;
-      const delta = y - lastY;
-      lastY = y;
-
-      if (y <= HIDE_AFTER) {
-        root.classList.remove("trustbar-hidden");
-        setHidden(false);
-      } else if (delta > HIDE_DELTA) {
-        root.classList.add("trustbar-hidden");
-        setHidden(true);
-      } else if (delta < -HIDE_DELTA) {
-        root.classList.remove("trustbar-hidden");
-        setHidden(false);
-      }
-    };
-
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-      root.classList.remove("trustbar-hidden");
-    };
-  }, []);
+    root.classList.toggle("trustbar-hidden", hidden);
+    return () => root.classList.remove("trustbar-hidden");
+  }, [hidden]);
 
   // La liste peut rétrécir si la config change : on reste dans les bornes.
   const current = active % labels.length;
