@@ -87,6 +87,15 @@ body {
 :root {
   --tabbar-h: 3.5rem;
   --tabbar-safe: env(safe-area-inset-bottom, 0px);
+  /* Hauteur de la barre d'arguments de confiance (TrustBar). */
+  --trustbar-h: 2.25rem;
+}
+
+/* Barre un peu plus haute sur desktop. */
+@media (min-width: 768px) {
+  :root {
+    --trustbar-h: 2.5rem;
+  }
 }
 
 /* Transition de page (fondu + léger glissement). */

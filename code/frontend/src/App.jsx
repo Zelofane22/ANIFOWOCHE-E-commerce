@@ -5,6 +5,7 @@ import Footer from "./components/Footer.jsx";
 import MobileTabBar from "./components/MobileTabBar.jsx";
 import PageSkeleton from "./components/PageSkeleton.jsx";
 import Navbar from "./components/Navbar.jsx";
+import TrustBar from "./components/TrustBar.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
 import { SiteConfigProvider } from "./context/SiteConfigContext.jsx";
@@ -145,6 +146,7 @@ export default function App() {
             <PageViewTracker />
             <ScrollToTop />
             <MaintenanceBanner />
+            <TrustBar />
             <Navbar />
             <main className="pb-[calc(var(--tabbar-h)+var(--tabbar-safe)+1.5rem)] md:pb-0">
               <div key={location.pathname} className="animate-page">

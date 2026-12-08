@@ -23,7 +23,7 @@ const COLOR_FIELDS = [
 ];
 
 const SECTION_LABELS = {
-  trust: "Arguments de confiance",
+  trust: "Arguments de confiance (barre du haut)",
   categories: "Catégories",
   featured: "Produits mis en avant",
 };
@@ -236,7 +236,10 @@ export default function AppearanceAdmin() {
             </div>
 
             <label className="mt-4 block text-sm font-semibold text-ink" htmlFor="trust-args">
-              Arguments de confiance (un par ligne)
+              Arguments de confiance — barre du haut (un par ligne)
+              <span className="mt-1 block text-xs font-normal text-muted">
+                Affichés dans la barre sombre collée en haut de toutes les pages du site.
+              </span>
               <textarea
                 id="trust-args"
                 rows={4}

@@ -11,23 +11,8 @@ import ProductRail from "../components/home/ProductRail.jsx";
 import Reveal from "../components/home/Reveal.jsx";
 import SectionHeader from "../components/home/SectionHeader.jsx";
 
-// Arguments de confiance par défaut (fallback si theme.trust_arguments est vide).
-const DEFAULT_TRUST_ARGUMENTS = [
-  "Livraison sous 48h",
-  "Paiement MTN, Moov, Visa",
-  "Produits vérifiés",
-  "Support WhatsApp",
-];
-
 // Ordre par défaut appliqué quand l'API /site-config/ n'a rien renvoyé.
-const DEFAULT_SECTION_ORDER = ["trust", "categories", "featured"];
-
-const TRUST_ICONS = [
-  "M3 7h11v8H3zM14 10h4l3 3v2h-7M6.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z",
-  "M3 6h18v12H3zM3 10h18M7 15h3",
-  "M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4",
-  "M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12Z",
-];
+const DEFAULT_SECTION_ORDER = ["categories", "featured"];
 
 export default function Home() {
   const [products, setProducts] = useState([]);
@@ -67,7 +52,8 @@ export default function Home() {
   const renderSection = (type) => {
     switch (type) {
       case "trust":
-        return <TrustSection key="trust" />;
+        // La barre de confiance est globale (cf. components/TrustBar.jsx).
+        return null;
       case "categories":
         return <CategoriesSection key="categories" categories={categories} products={products} />;
       case "featured":
@@ -98,29 +84,6 @@ export default function Home() {
 
 function Panel({ children, className = "" }) {
   return <Reveal className={`rounded-2xl bg-white p-4 sm:p-6 ${className}`}>{children}</Reveal>;
-}
-
-function TrustSection() {
-  const { theme } = useSiteConfig();
-  const trustArguments =
-    theme?.trust_arguments && theme.trust_arguments.length > 0
-      ? theme.trust_arguments
-      : DEFAULT_TRUST_ARGUMENTS;
-
-  return (
-    <Reveal className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-3 lg:grid-cols-4">
-      {trustArguments.map((label, i) => (
-        <div key={label} className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-ink">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-light text-brand-dark">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d={TRUST_ICONS[i % TRUST_ICONS.length]} />
-            </svg>
-          </span>
-          {label}
-        </div>
-      ))}
-    </Reveal>
-  );
 }
 
 // Compte à rebours jusqu'à minuit (renouvellement quotidien des bonnes affaires).

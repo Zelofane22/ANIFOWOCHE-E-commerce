@@ -35,7 +35,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-charcoal text-white shadow-sm">
+    <header className="sticky top-[var(--trustbar-h)] z-30 bg-charcoal text-white shadow-sm">
       <nav className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
         <div className="flex shrink-0 items-center gap-3">
           <button
