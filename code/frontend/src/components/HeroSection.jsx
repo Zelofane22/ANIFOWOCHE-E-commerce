@@ -7,9 +7,9 @@ import ProductImage from "./ProductImage.jsx";
 // Contenu de secours si aucune bannière publiée n'est disponible.
 const DEFAULT_HERO = {
   eyebrow: "ANIFOWOCHE",
-  title: "Tissus, vêtements & accessoires",
+  title: "Le marché d'Afrique de l",
   subtitle:
-    "Des pièces sélectionnées pour le quotidien, les cérémonies et les sorties, avec paiement mobile money et livraison à domicile sur Cotonou.",
+    "Achetez les objets du quotidient",
   ctaLabel: "Découvrir la collection",
   ctaUrl: "/catalogue",
 };

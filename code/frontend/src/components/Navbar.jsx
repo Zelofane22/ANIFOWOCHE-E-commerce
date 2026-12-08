@@ -131,7 +131,7 @@ export default function Navbar() {
       <div className="hidden bg-coal px-4 md:block">
         <div className="mx-auto flex h-10 max-w-7xl items-center gap-1 text-sm">
           <a
-            href="https://seller.anifowoche.com"
+            href={`https://seller.${window.location.hostname.replace(/^www\./, '')}`}
             className="flex items-center gap-1.5 rounded bg-brand px-4 py-1.5 font-semibold text-white transition hover:bg-brand-medium"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
