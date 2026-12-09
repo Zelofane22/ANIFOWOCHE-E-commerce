@@ -81,18 +81,18 @@ L'inventaire de référence : backend `apps/sellers/` (endpoints, `limits.py`,
 | US-1303 | En tant que propriétaire, je révoque un membre ou je change son rôle | P2 | 2 | Non implémenté |
 | US-1304 | En tant que vendeur Pro, je limite le nombre de membres selon le plan (1 pour Starter, plusieurs pour Pro) | P3 | 2 | `features.team` existe, aucun quota membres |
 
-## E14 — Outils promotionnels vendeur (Pro)
+## E14 — Outils promotionnels vendeur (Business)
 
-> Les modèles `Promotion` et `Coupon` existent (`apps/promotions`) mais ne sont
-> exposés qu'en validation publique de coupon (`coupons/validate/`). Aucun CRUD
-> vendeur, aucune visibilité sur la boutique publique du vendeur.
+> Le vendeur Business peut gérer ses promotions et codes promo depuis l'espace
+> vendeur. Les promotions sont limitées à ses produits/catégories et les codes
+> coupons ne réduisent que les articles de sa boutique.
 
 | ID | User Story | Priorité | Points | Constat |
 |----|-----------|----------|--------|---------|
-| US-1401 | En tant que vendeur Pro, je crée/modifie/archive des promotions sur mes produits ou catégories (dates, % de réduction) | P1 | 5 | `Promotion` modèle OK, aucun endpoint vendeur |
-| US-1402 | En tant que client, je vois le prix barré et le badge % sur la boutique publique du vendeur | P1 | 3 | Boutique publique (`PublicShopView`) ne calcule aucune réduction |
-| US-1403 | En tant que vendeur Pro, je crée des codes coupon (usage max, expiration) liés à ma boutique | P2 | 5 | `Coupon` modèle OK, pas d'endpoint vendeur |
-| US-1404 | En tant que client, j'applique un coupon sur la commande d'un vendeur et la réduction est appliquée | P2 | 8 | `Order` ne référence pas les coupons |
+| US-1401 | En tant que vendeur Business, je crée/modifie/supprime des promotions sur mes produits ou catégories (dates, % de réduction) | P1 | 5 | ✅ CRUD vendeur réservé au plan Business |
+| US-1402 | En tant que client, je vois le prix barré et le badge % sur la boutique publique du vendeur | P1 | 3 | ✅ Prix remisé calculé sur catalogue et boutique publique, appliqué à la commande |
+| US-1403 | En tant que vendeur Business, je crée des codes coupon (usage max, expiration) liés à ma boutique | P2 | 5 | ✅ Codes gérés dans l'espace vendeur |
+| US-1404 | En tant que client, j'applique un coupon sur la commande d'un vendeur et la réduction est appliquée à ses articles | P2 | 8 | ✅ Remise vendeur appliquée aux seuls articles correspondants |
 
 ## E15 — Relances clients (Pro)
 
@@ -191,7 +191,7 @@ Critère de sortie : un vendeur Pro pilote ses ventes sur une période.
 
 Critère de sortie : un vendeur Pro peut exporter et déléguer une partie de sa gestion.
 
-### Sprint 10 — Promotions vendeur (Pro)
+### Sprint 10 — Promotions vendeur (Business)
 
 | Story | Objectif |
 |-------|----------|

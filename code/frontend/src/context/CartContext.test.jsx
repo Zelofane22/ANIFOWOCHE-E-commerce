@@ -67,6 +67,41 @@ describe("CartContext", () => {
     expect(cartRef.current.itemCount).toBe(1);
   });
 
+  it("conserve l'identifiant vendeur et le prix remisé lors de l'ajout et de la réconciliation", async () => {
+    renderCart();
+    const product = makeProduct({
+      seller_id: 42,
+      discounted_price_xof: 12000,
+    });
+
+    act(() => cartRef.current.addItem(product));
+    expect(cartRef.current.items[0]).toMatchObject({
+      seller_id: 42,
+      price_xof: 12000,
+      original_price_xof: 15000,
+    });
+
+    validateCart.mockResolvedValueOnce({
+      valid_items: [
+        {
+          ...product,
+          quantity: 1,
+          color_name: "",
+          color_hex: "",
+          selected_options: [],
+          delivery_method: "delivery",
+        },
+      ],
+    });
+    await act(async () => cartRef.current.reconcileCart());
+
+    expect(cartRef.current.items[0]).toMatchObject({
+      seller_id: 42,
+      price_xof: 12000,
+      original_price_xof: 15000,
+    });
+  });
+
   it("addItem sur le même produit incrémente la quantité existante au lieu de dupliquer", () => {
     renderCart();
     const product = makeProduct({ selectedColor: red });

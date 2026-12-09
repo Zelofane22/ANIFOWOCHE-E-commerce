@@ -1,5 +1,4 @@
-from django.db.models import Avg, Count, IntegerField, OuterRef, Prefetch, Q, Subquery
-from django.db.models.functions import Now
+from django.db.models import Avg, Count, Prefetch, Q
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, permissions, views, viewsets
 from rest_framework.decorators import action
@@ -15,7 +14,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import status
 
 from apps.core.maintenance import block_if_maintenance
-from apps.promotions.models import Promotion
+from apps.promotions.services import active_discount_subquery
 from apps.sellers.limits import can_accept_online_payment, can_create_product, main_store_catalog_q, plan_limits
 from apps.sellers.models import SellerProfile
 
@@ -72,22 +71,6 @@ class CategoryViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-def _active_discount_subquery():
-    # Sous-requête corrélée (pas une jointure) : évite la multiplication de lignes
-    # qui fausserait les agrégats reviews (Avg/Count) calculés dans la même queryset.
-    active_promotions = (
-        Promotion.objects.filter(
-            is_active=True,
-            starts_at__lte=Now(),
-            ends_at__gte=Now(),
-        )
-        .filter(Q(products=OuterRef("pk")) | Q(categories=OuterRef("category_id")))
-        .order_by("-discount_percent")
-        .values("discount_percent")[:1]
-    )
-    return Subquery(active_promotions, output_field=IntegerField())
-
-
 class ProductViewSet(viewsets.ModelViewSet):
     """Catalogue public des produits actifs (vitrine principale), avec recherche, filtres et tri."""
     # Produits actifs de la vitrine principale, avec catégorie/vendeur, images actives,
@@ -105,7 +88,7 @@ class ProductViewSet(viewsets.ModelViewSet):
         .annotate(
             rating_average=Avg("reviews__rating", filter=Q(reviews__is_approved=True)),
             review_count=Count("reviews", filter=Q(reviews__is_approved=True)),
-            discount_percent=_active_discount_subquery(),
+            discount_percent=active_discount_subquery(),
         )
         .order_by("-created_at")
     )
@@ -467,7 +450,9 @@ class ValidateCartView(views.APIView):
             is_active=True,
         ).filter(
             main_store_catalog_q()
-        ).select_related("category", "seller", "shop").prefetch_related("option_groups__options")
+        ).select_related("category", "seller", "shop").prefetch_related(
+            "option_groups__options"
+        ).annotate(discount_percent=active_discount_subquery())
 
         by_slug = {p.slug: p for p in products}
 
@@ -483,9 +468,16 @@ class ValidateCartView(views.APIView):
 
             valid_items.append({
                 "id": product.id,
+                "seller_id": product.seller_id,
                 "slug": product.slug,
                 "name": product.name,
                 "price_xof": product.price_xof,
+                "discount_percent": product.discount_percent,
+                "discounted_price_xof": (
+                    round(product.price_xof * (100 - product.discount_percent) / 100)
+                    if product.discount_percent
+                    else None
+                ),
                 "unit": product.unit,
                 "size": product.size,
                 "image": request.build_absolute_uri(product.image.url) if product.image else None,

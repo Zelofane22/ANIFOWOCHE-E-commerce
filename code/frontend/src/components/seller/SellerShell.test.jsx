@@ -49,4 +49,30 @@ describe("SellerShell", () => {
     expect(within(sidebar()).getByRole("link", { name: "Commandes" })).toBeInTheDocument();
     expect(within(sidebar()).getByRole("link", { name: "Notifications" })).toBeInTheDocument();
   });
+
+  it("affiche les promotions uniquement au plan Business", () => {
+    renderShell({
+      ctx: {
+        seller: {
+          ...sharedSeller,
+          plan: "BUSINESS",
+          limits: { features: { promotions: true } },
+        },
+      },
+    });
+    expect(within(sidebar()).getByRole("link", { name: "Promotions" })).toBeInTheDocument();
+  });
+
+  it("masque les promotions au plan Pro", () => {
+    renderShell({
+      ctx: {
+        seller: {
+          ...sharedSeller,
+          plan: "PRO",
+          limits: { features: { promotions: false } },
+        },
+      },
+    });
+    expect(within(sidebar()).queryByRole("link", { name: "Promotions" })).not.toBeInTheDocument();
+  });
 });

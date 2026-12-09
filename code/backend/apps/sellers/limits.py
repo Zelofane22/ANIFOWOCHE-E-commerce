@@ -42,16 +42,14 @@ PLAN_LIMITS = {
 # - STARTER : vendre simplement → personnalisation de base, statistiques
 #   essentielles, paiement en ligne.
 # - PRO : mieux vendre et piloter → personnalisation avancée, statistiques
-#   avancées, exports, équipe, outils promotionnels, relances clients, domaine
-#   personnalisé, paiement en ligne.
-# - BUSINESS : structurer → tout le PRO + marketplace, livraison et support prioritaire.
+#   avancées, exports, équipe, relances clients, domaine personnalisé et paiement en ligne.
+# - BUSINESS : tout le PRO + outils promotionnels, marketplace, livraison et support prioritaire.
 PRO_FEATURES = frozenset(
     {
         "essential_stats",
         "advanced_stats",
         "exports",
         "team",
-        "promotions",
         "client_relaunch",
         "custom_domain",
         "online_payment",
@@ -66,6 +64,7 @@ PLAN_FEATURES = {
     "BUSINESS": PRO_FEATURES
     | frozenset(
         {
+            "promotions",
             "multi_store",
             "priority_support",
             "seo_listing",

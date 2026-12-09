@@ -181,7 +181,19 @@ export default function Checkout() {
   const selectedZone = zones.find((option) => option.id === zoneId);
   const selectedSlot = slots.find((option) => option.id === slotId);
   const deliveryFee = hasDeliveryItems ? (selectedZone?.fee_xof ?? 0) : 0;
-  const discountAmount = appliedCoupon ? Math.round((subtotal * appliedCoupon.discount_percent) / 100) : 0;
+  const discountableSubtotal = appliedCoupon?.seller_id
+    ? items.reduce((sum, item) => {
+        if (Number(item.seller_id) !== Number(appliedCoupon.seller_id)) return sum;
+        const optionsExtra = (item.selectedOptions || []).reduce(
+          (subtotalForOptions, option) => subtotalForOptions + (option.price_xof || 0),
+          0
+        );
+        return sum + (item.price_xof + optionsExtra) * item.quantity;
+      }, 0)
+    : subtotal;
+  const discountAmount = appliedCoupon
+    ? Math.round((discountableSubtotal * appliedCoupon.discount_percent) / 100)
+    : 0;
   const total = subtotal - discountAmount + deliveryFee;
   const selectedPaymentMethod = PAYMENT_METHODS.find((method) => method.value === paymentMethod);
   const effectivePaymentMethod =

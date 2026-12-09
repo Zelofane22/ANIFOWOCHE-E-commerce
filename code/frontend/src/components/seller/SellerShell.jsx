@@ -21,6 +21,7 @@ const navItems = [
   { to: "/dashboard", label: "Accueil", Icon: HomeIcon },
   { to: "/products", label: "Produits", Icon: PackageIcon },
   { to: "/orders", label: "Commandes", Icon: ShoppingBagIcon },
+  { to: "/promotions", label: "Promotions", Icon: ZapIcon, feature: "promotions" },
   { to: "/boutique", label: "Boutique", Icon: StoreIcon },
   { to: "/settings", label: "Plus", Icon: MoreHorizontalIcon },
 ];
@@ -33,6 +34,7 @@ const desktopSections = [
       { to: "/dashboard", label: "Tableau de bord", Icon: HomeIcon },
       { to: "/products", label: "Produits", Icon: PackageIcon },
       { to: "/orders", label: "Commandes", Icon: ShoppingBagIcon, badge: "pending" },
+      { to: "/promotions", label: "Promotions", Icon: ZapIcon, feature: "promotions" },
       { to: "/boutique", label: "Boutique", Icon: StoreIcon },
       { to: "/stats", label: "Statistiques", Icon: BarChartIcon },
     ],
@@ -48,7 +50,10 @@ const desktopSections = [
 
 const PLAN_NAMES = { FREE: "Gratuit", STARTER: "Starter", PRO: "Pro", BUSINESS: "Business" };
 
-function BottomNav({ pendingCount = 0 }) {
+function BottomNav({ pendingCount = 0, seller }) {
+  const visibleItems = navItems.filter(
+    (item) => !item.feature || seller?.limits?.features?.[item.feature]
+  );
   return (
     <nav
       aria-label="Navigation vendeur"
@@ -56,7 +61,7 @@ function BottomNav({ pendingCount = 0 }) {
       style={{ paddingBottom: "var(--tabbar-safe)" }}
     >
       <div className="mx-auto flex h-[var(--tabbar-h)] max-w-lg items-stretch">
-        {navItems.map(({ to, label, Icon }) => (
+        {visibleItems.map(({ to, label, Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -144,41 +149,47 @@ export default function SellerShell({ children, seller: sellerProp, header = nul
         </Link>
 
         <nav aria-label="Navigation vendeur" className="mt-2 flex-1 overflow-y-auto">
-          {desktopSections.map((section) => (
-            <div key={section.title}>
-              <p className="px-3 pt-5 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF]">
-                {section.title}
-              </p>
-              <div className="grid gap-1">
-                {section.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === "/dashboard"}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm transition ${
-                        isActive
-                          ? "bg-brand-light font-bold text-brand-dark"
-                          : "font-semibold text-muted hover:bg-gray-100 hover:text-ink"
-                      }`
-                    }
-                  >
-                    <item.Icon size={19} />
-                    <span className="flex-1">{item.label}</span>
-                    {item.badge && badges[item.badge] > 0 && (
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none text-white ${
-                          item.badge === "unread" ? "bg-brand-dark" : "bg-red-500"
-                        }`}
-                      >
-                        {badges[item.badge] > 99 ? "99+" : badges[item.badge]}
-                      </span>
-                    )}
-                  </NavLink>
-                ))}
+          {desktopSections.map((section) => {
+            const visibleItems = section.items.filter(
+              (item) => !item.feature || seller?.limits?.features?.[item.feature]
+            );
+            if (!visibleItems.length) return null;
+            return (
+              <div key={section.title}>
+                <p className="px-3 pt-5 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                  {section.title}
+                </p>
+                <div className="grid gap-1">
+                  {visibleItems.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === "/dashboard"}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm transition ${
+                          isActive
+                            ? "bg-brand-light font-bold text-brand-dark"
+                            : "font-semibold text-muted hover:bg-gray-100 hover:text-ink"
+                        }`
+                      }
+                    >
+                      <item.Icon size={19} />
+                      <span className="flex-1">{item.label}</span>
+                      {item.badge && badges[item.badge] > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none text-white ${
+                            item.badge === "unread" ? "bg-brand-dark" : "bg-red-500"
+                          }`}
+                        >
+                          {badges[item.badge] > 99 ? "99+" : badges[item.badge]}
+                        </span>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         {plan === "FREE" && (
@@ -230,7 +241,7 @@ export default function SellerShell({ children, seller: sellerProp, header = nul
         </main>
       </div>
 
-      <BottomNav pendingCount={pendingCount} />
+      <BottomNav pendingCount={pendingCount} seller={seller} />
 
       <BottomSheet open={profileOpen} onClose={() => setProfileOpen(false)} title="Mon profil">
         <div className="grid gap-2">

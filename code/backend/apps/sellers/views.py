@@ -30,6 +30,7 @@ from apps.notifications.services import notify_invoice
 from apps.payments.services import PaymentRelaunchError, RELAUNCHABLE_STATUSES, relaunch_payment
 from apps.products.models import Product
 from apps.products.serializers import ProductSerializer
+from apps.promotions.services import active_discount_subquery
 from apps.users.serializers import UserSerializer
 
 from .limits import has_feature, orders_quota_reached, require_feature
@@ -682,7 +683,9 @@ class PublicShopProductDetailView(generics.RetrieveAPIView):
         return Product.objects.filter(
             Q(shop=shop) | Q(shop__isnull=True, seller=shop.seller),
             is_active=True,
-        ).select_related("category", "seller", "shop").prefetch_related(
+        ).select_related("category", "seller", "shop").annotate(
+            discount_percent=active_discount_subquery()
+        ).prefetch_related(
             "images", "option_groups__options"
         )
 

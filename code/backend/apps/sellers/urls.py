@@ -5,6 +5,7 @@ from apps.products.views import (OptionGroupViewSet, OptionViewSet,
                                  ProductImageDetailView,
                                  ProductImageListCreateView,
                                  SellerProductViewSet)
+from apps.promotions.seller_views import SellerCouponViewSet, SellerPromotionViewSet
 from .views import (
     SellerAnalyticsActiveView,
     PublicShopListView,
@@ -31,6 +32,8 @@ from .views import (
 router = DefaultRouter()
 router.register("seller/products", SellerProductViewSet, basename="seller-product")
 router.register("seller/orders", SellerOrderViewSet, basename="seller-order")
+router.register("seller/promotions", SellerPromotionViewSet, basename="seller-promotion")
+router.register("seller/coupons", SellerCouponViewSet, basename="seller-coupon")
 
 option_group_list = OptionGroupViewSet.as_view({"get": "list", "post": "create"})
 option_group_detail = OptionGroupViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"})

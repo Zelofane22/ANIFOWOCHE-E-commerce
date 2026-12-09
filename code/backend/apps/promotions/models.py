@@ -5,10 +5,16 @@ from apps.products.models import Category, Product
 
 
 class Promotion(models.Model):
-    """Promotion commerciale : réduction en % appliquée à des produits et/ou
-    catégories ciblés pendant une période donnée."""
+    """Réduction ciblée sur les produits/catégories d'une boutique et limitée dans le temps."""
 
     name = models.CharField(max_length=150)
+    seller = models.ForeignKey(
+        "sellers.SellerProfile",
+        on_delete=models.CASCADE,
+        related_name="promotions",
+        null=True,
+        blank=True,
+    )
     discount_percent = models.PositiveIntegerField(help_text="Réduction en % (0-100)")
     products = models.ManyToManyField(Product, blank=True, related_name="promotions")
     categories = models.ManyToManyField(Category, blank=True, related_name="promotions")
@@ -26,9 +32,16 @@ class Promotion(models.Model):
 
 
 class Coupon(models.Model):
-    """Code promo à usage limité (nombre d'utilisations max, expiration éventuelle)."""
+    """Code promo global historique ou code Business limité à la boutique propriétaire."""
 
     code = models.CharField(max_length=30, unique=True)
+    seller = models.ForeignKey(
+        "sellers.SellerProfile",
+        on_delete=models.CASCADE,
+        related_name="coupons",
+        null=True,
+        blank=True,
+    )
     discount_percent = models.PositiveIntegerField(help_text="Réduction en % (0-100)")
     max_uses = models.PositiveIntegerField(default=1)
     used_count = models.PositiveIntegerField(default=0)

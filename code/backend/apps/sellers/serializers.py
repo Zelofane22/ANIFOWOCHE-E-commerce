@@ -16,6 +16,7 @@ from apps.users.privacy import record_legal_acceptance, validate_accept_terms
 from apps.users.serializers import UserSerializer
 from apps.products.models import Product, ProductImage
 from apps.products.serializers import ProductSerializer
+from apps.promotions.services import active_discount_subquery
 
 from .limits import build_limits_payload
 from .models import SellerProfile, SellerSubscription, Shop
@@ -291,6 +292,7 @@ class PublicShopSerializer(serializers.ModelSerializer):
                 is_active=True,
             )
             .select_related("category", "seller", "shop")
+            .annotate(discount_percent=active_discount_subquery())
             .prefetch_related(
                 Prefetch(
                     "images",

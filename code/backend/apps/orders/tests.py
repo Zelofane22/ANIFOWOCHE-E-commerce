@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APITestCase
 
-from apps.core.factories import CategoryFactory, CouponFactory, DeliveryZoneFactory, OptionFactory, OptionGroupFactory, OrderFactory, ProductFactory, UserFactory
+from apps.core.factories import CategoryFactory, CouponFactory, DeliveryZoneFactory, OptionFactory, OptionGroupFactory, OrderFactory, ProductFactory, PromotionFactory, SellerProfileFactory, UserFactory
 from apps.products.models import Category
 from apps.core.models import StoreSettings
 
@@ -315,6 +315,61 @@ class OrderApiTests(APITestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["discount_xof"], 0)
         self.assertEqual(response.data["coupon_code"], "")
+
+    @mock.patch("apps.notifications.services.requests.post", side_effect=requests.exceptions.ConnectionError)
+    def test_active_product_promotion_reduces_order_price(self, mock_post):
+        promotion = PromotionFactory(
+            name="Soldes",
+            discount_percent=20,
+        )
+        promotion.products.add(self.product)
+        self.client.force_authenticate(user=self.regular_user)
+
+        response = self.client.post(
+            "/api/orders/",
+            {
+                "full_name": "Jean Client",
+                "phone": "+2290190000000",
+                "address": "Fidjrossè",
+                "items": [{"product_id": self.product.id, "quantity": 2}],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["items"][0]["unit_price_xof"], 1600)
+        self.assertEqual(response.data["discount_xof"], 800)
+        self.assertEqual(response.data["total_xof"], 3200)
+
+    @mock.patch("apps.notifications.services.requests.post", side_effect=requests.exceptions.ConnectionError)
+    def test_seller_coupon_only_discounts_that_sellers_items(self, mock_post):
+        seller = SellerProfileFactory(plan="BUSINESS")
+        seller_product = ProductFactory(
+            seller=seller, category=self.category, price_xof=1000, stock=10
+        )
+        coupon = CouponFactory(
+            code="SHOP10", seller=seller, discount_percent=10, max_uses=5
+        )
+        self.client.force_authenticate(user=self.regular_user)
+
+        response = self.client.post(
+            "/api/orders/",
+            {
+                "full_name": "Jean Client",
+                "phone": "+2290190000000",
+                "address": "Fidjrossè",
+                "coupon_code": coupon.code,
+                "items": [
+                    {"product_id": self.product.id, "quantity": 1},
+                    {"product_id": seller_product.id, "quantity": 1},
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["discount_xof"], 100)
+        self.assertEqual(response.data["total_xof"], 2900)
 
 
 class OrderAdminTests(TestCase):

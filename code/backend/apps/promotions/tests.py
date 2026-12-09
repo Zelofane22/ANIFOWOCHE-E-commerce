@@ -4,7 +4,15 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from apps.core.factories import CategoryFactory, CouponFactory, ProductFactory, PromotionFactory
+from apps.core.factories import (
+    CategoryFactory,
+    CouponFactory,
+    ProductFactory,
+    PromotionFactory,
+    SellerProfileFactory,
+    ShopFactory,
+    UserFactory,
+)
 
 
 class ValidateCouponApiTests(APITestCase):
@@ -38,6 +46,126 @@ class ValidateCouponApiTests(APITestCase):
 
     def test_unknown_coupon_is_rejected(self):
         response = self.client.post("/api/promotions/coupons/validate/", {"code": "DOESNOTEXIST"}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+
+class SellerPromotionManagementApiTests(APITestCase):
+    def setUp(self):
+        self.user = UserFactory(username="business-promo-seller")
+        self.seller = SellerProfileFactory(
+            user=self.user, plan="BUSINESS", display_name="Business Boutique"
+        )
+        self.category = CategoryFactory(name="Accessoires")
+        self.product = ProductFactory(
+            seller=self.seller, category=self.category, name="Sac en tissu"
+        )
+        self.client.force_authenticate(user=self.user)
+
+    def test_pro_plan_cannot_manage_promotions_or_coupons(self):
+        self.seller.plan = "PRO"
+        self.seller.save(update_fields=["plan"])
+
+        promotion_response = self.client.get("/api/seller/promotions/")
+        coupon_response = self.client.get("/api/seller/coupons/")
+
+        self.assertEqual(promotion_response.status_code, 403)
+        self.assertEqual(promotion_response.data["required_plan"], "BUSINESS")
+        self.assertEqual(coupon_response.status_code, 403)
+        self.assertEqual(coupon_response.data["required_plan"], "BUSINESS")
+
+    def test_business_can_create_product_promotion(self):
+        now = timezone.now()
+        response = self.client.post(
+            "/api/seller/promotions/",
+            {
+                "name": "Soldes",
+                "discount_percent": 20,
+                "products": [self.product.id],
+                "categories": [],
+                "starts_at": now.isoformat(),
+                "ends_at": (now + timedelta(days=3)).isoformat(),
+                "is_active": True,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["products"], [self.product.id])
+        self.assertEqual(self.seller.promotions.count(), 1)
+
+        other_seller = SellerProfileFactory(plan="BUSINESS")
+        other_promotion = PromotionFactory(seller=other_seller)
+        list_response = self.client.get("/api/seller/promotions/")
+        self.assertEqual(
+            [item["id"] for item in list_response.data["results"]],
+            [response.data["id"]],
+        )
+        self.assertNotEqual(response.data["id"], other_promotion.id)
+
+    def test_business_coupon_is_owned_by_seller_and_validates_for_its_products(self):
+        create_response = self.client.post(
+            "/api/seller/coupons/",
+            {
+                "code": "spring10",
+                "discount_percent": 10,
+                "max_uses": 5,
+                "is_active": True,
+            },
+            format="json",
+        )
+        self.assertEqual(create_response.status_code, 201)
+        self.assertEqual(create_response.data["code"], "SPRING10")
+
+        validate_response = self.client.post(
+            "/api/promotions/coupons/validate/",
+            {"code": "spring10", "product_ids": [self.product.id]},
+            format="json",
+        )
+
+        self.assertEqual(validate_response.status_code, 200)
+        self.assertEqual(validate_response.data["seller_id"], self.seller.id)
+        self.assertEqual(self.seller.coupons.count(), 1)
+
+        other_seller = SellerProfileFactory(plan="BUSINESS")
+        CouponFactory(seller=other_seller, code="OTHER10")
+        list_response = self.client.get("/api/seller/coupons/")
+        self.assertEqual(
+            [item["id"] for item in list_response.data["results"]],
+            [create_response.data["id"]],
+        )
+
+    def test_seller_cannot_target_another_sellers_product(self):
+        other_seller = SellerProfileFactory(plan="BUSINESS")
+        other_product = ProductFactory(seller=other_seller, category=self.category)
+        now = timezone.now()
+
+        response = self.client.post(
+            "/api/seller/promotions/",
+            {
+                "name": "Promotion croisée",
+                "discount_percent": 20,
+                "products": [other_product.id],
+                "starts_at": now.isoformat(),
+                "ends_at": (now + timedelta(days=3)).isoformat(),
+                "is_active": True,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_seller_coupon_requires_a_matching_cart_product(self):
+        coupon = CouponFactory(
+            code="OWN10", seller=self.seller, discount_percent=10, max_uses=5
+        )
+        other_product = ProductFactory()
+
+        response = self.client.post(
+            "/api/promotions/coupons/validate/",
+            {"code": coupon.code, "product_ids": [other_product.id]},
+            format="json",
+        )
+
         self.assertEqual(response.status_code, 400)
 
 
@@ -99,6 +227,31 @@ class ProductDiscountAnnotationTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.data["discount_percent"])
         self.assertIsNone(response.data["discounted_price_xof"])
+
+    def test_seller_promotion_applies_only_to_that_business_sellers_products(self):
+        seller = SellerProfileFactory(plan="BUSINESS")
+        shop = ShopFactory(seller=seller)
+        seller_product = ProductFactory(seller=seller, shop=shop, category=self.category)
+        other_product = ProductFactory(category=self.category)
+        promotion = PromotionFactory(seller=seller, discount_percent=25)
+        promotion.products.add(seller_product, other_product)
+
+        seller_response = self.client.get(f"/api/products/{seller_product.slug}/")
+        shop_response = self.client.get(f"/api/public/shops/{shop.slug}/")
+        shop_product_response = self.client.get(
+            f"/api/public/shops/{shop.slug}/products/{seller_product.slug}/"
+        )
+        other_response = self.client.get(f"/api/products/{other_product.slug}/")
+
+        self.assertEqual(seller_response.data["discount_percent"], 25)
+        self.assertEqual(shop_response.data["products"][0]["discount_percent"], 25)
+        self.assertEqual(shop_product_response.data["discount_percent"], 25)
+        self.assertEqual(other_response.data["discount_percent"], 10)
+
+        seller.plan = "PRO"
+        seller.save(update_fields=["plan"])
+        downgraded_response = self.client.get(f"/api/products/{seller_product.slug}/")
+        self.assertEqual(downgraded_response.data["discount_percent"], 10)
 
 
 class PromotionAdminTests(TestCase):

@@ -853,12 +853,12 @@ class SellerPlanLimitsTests(APITestCase):
             "advanced_stats",
             "exports",
             "team",
-            "promotions",
             "client_relaunch",
             "custom_domain",
             "online_payment",
         ):
             self.assertTrue(features[feature], feature)
+        self.assertFalse(features["promotions"])
         self.assertFalse(features["multi_store"])
         self.assertFalse(features["priority_support"])
 
@@ -874,6 +874,7 @@ class SellerPlanLimitsTests(APITestCase):
         self.assertTrue(features["priority_support"])
         self.assertTrue(features["advanced_stats"])
         self.assertTrue(features["exports"])
+        self.assertTrue(features["promotions"])
 
     def test_main_store_exempt_from_feature_limits(self):
         self.shop.is_official = True
@@ -1118,6 +1119,7 @@ class SellerReportExportTests(APITestCase):
 class RequiredPlanForTests(SimpleTestCase):
     def test_required_plan_for(self):
         self.assertEqual(required_plan_for("exports"), "PRO")
+        self.assertEqual(required_plan_for("promotions"), "BUSINESS")
         self.assertEqual(required_plan_for("online_payment"), "STARTER")
         self.assertEqual(required_plan_for("multi_store"), "BUSINESS")
         self.assertIsNone(required_plan_for("inconnue"))

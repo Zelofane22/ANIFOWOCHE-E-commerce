@@ -41,9 +41,11 @@ export function CartProvider({ children }) {
     setItems((current) => {
       const newItem = {
         id: product.id,
+        seller_id: product.seller_id ?? null,
         slug: product.slug,
         name: product.name,
-        price_xof: product.price_xof,
+        price_xof: product.discounted_price_xof ?? product.price_xof,
+        original_price_xof: product.price_xof,
         unit: product.unit,
         size: product.size,
         image: product.image,
@@ -129,9 +131,11 @@ export function CartProvider({ children }) {
       setItems((current) => {
         const next = validItems.map((item) => ({
           id: item.id,
+          seller_id: item.seller_id ?? null,
           slug: item.slug,
           name: item.name,
-          price_xof: item.price_xof,
+          price_xof: item.discounted_price_xof ?? item.price_xof,
+          original_price_xof: item.price_xof,
           unit: item.unit,
           size: item.size,
           image: item.image,

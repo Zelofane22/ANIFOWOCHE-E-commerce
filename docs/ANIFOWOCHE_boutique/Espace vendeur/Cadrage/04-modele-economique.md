@@ -45,7 +45,6 @@ La valeur repose sur la simplicité de gestion et le gain de temps.
     Choix d'affichage Camenbère de répartition des ventes par produits;
 - exports des statistiques avancés;
 - multi-utilisateurs ( équipe );
-- outils promotionnels ;
 - relances clients ;
 
 La valeur est directement liée au pilotage et à la croissance commerciale.
@@ -56,7 +55,9 @@ Vérification du vendeur nécessaire pour accéder aux services marketplace, pai
  - Paiement Mobile Money et carte bancaire (frais de transaction = 1,6%)
  - livraison prise en charge (un livreur vient récupérer le produit chez vous)
  - Commandes centralisées via la marketplace.
+ - Outils promotionnels et gestion des codes promo ;
 
+Le plan Business inclut également les outils promotionnels et la gestion des codes promo.
 Le compte business neccessite de fournir des informations d'identités et de signer numériquement des contrats (à déterminés) afin d'éviter les fraudes et de protéger Anifowoche ainsi que ces ustilisateurs.
 Le compte business à un lien anifowoche.com/seller/nom-boutique
 
@@ -98,7 +99,7 @@ Quand le produit devient stable, lancer les offres Starter et Pro avec une page 
 | Risque | Réponse possible |
 |--------|------------------|
 | L'offre Gratuit est trop suffisante | Garder des limites faibles et des fonctionnalités clairement réservées aux offres payantes |
-| Différenciation floue Starter/Pro | Starter = vendre simplement ; Pro = mieux vendre et piloter (stats avancées, exports, équipe, promotions, relances) |
+| Différenciation floue Starter/Pro | Starter = vendre simplement ; Pro = mieux vendre et piloter (stats avancées, exports, équipe, relances) ; Business ajoute les outils promotionnels |
 | Revenus surestimés | Tomber un pilotage par scénarios et valider l'usage réel avant de figer le pricing |
 | Support utilisateur chronophage | Créer des tutoriels courts et une interface très simple |
 | WhatsApp suffit déjà | Positionner l'app comme un complément à WhatsApp |

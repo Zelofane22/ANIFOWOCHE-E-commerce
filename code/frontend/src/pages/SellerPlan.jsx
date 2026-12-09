@@ -65,7 +65,6 @@ const FALLBACK_FEATURES = {
     "Statistiques avancées",  
     "Exports des statistiques",
     "Multi-utilisateurs",
-    "Outils promotionnels",
     "Relances clients",
   ],
   BUSINESS: [
@@ -75,6 +74,7 @@ const FALLBACK_FEATURES = {
     "Paiement Mobile Money et carte bancaire",
     "Livraison prise en charge",
     "Commandes centralisées via la marketplace",
+    "Gestion des promotions et codes promo",
   ],
 };
 
