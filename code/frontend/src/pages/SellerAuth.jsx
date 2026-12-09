@@ -4,6 +4,7 @@ import { requestPasswordReset } from "../api/auth.js";
 import { getSellerProfile } from "../api/seller.js";
 import { ArrowRightIcon, ChevronLeftIcon, CheckIcon } from "../components/icons.jsx";
 import { Field, FormAlert, PasswordInput, SubmitButton, inputClass } from "../components/seller/auth/AuthFields.jsx";
+import LegalConsentFields from "../components/legal/LegalConsentFields.jsx";
 import ShopLinkPreview from "../components/seller/auth/ShopLinkPreview.jsx";
 import { useSlugAvailability } from "../components/seller/auth/useSlugAvailability.js";
 import { useAuth } from "../context/useAuth.js";
@@ -21,6 +22,7 @@ const emptyRegisterForm = {
   email: "",
   password: "",
   password2: "",
+  accept_terms: false,
 };
 
 // Champs de chaque étape d'inscription : une erreur API renvoie à la bonne étape.
@@ -441,6 +443,11 @@ function RegisterPanel({ form, setForm, slug }) {
                 <PasswordInput {...a11y} autoComplete="new-password" required value={form.password2} onChange={update("password2")} />
               )}
             </Field>
+            <LegalConsentFields
+              idPrefix="seller-register"
+              acceptTerms={form.accept_terms}
+              onAcceptTermsChange={(checked) => setForm({ ...form, accept_terms: checked })}
+            />
             <div className="grid grid-cols-[auto_1fr] gap-3">
               <button
                 type="button"

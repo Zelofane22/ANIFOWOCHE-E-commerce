@@ -57,6 +57,7 @@ const SellerSettings = lazy(() => import("./pages/SellerSettings.jsx"));
 const SellerNotifications = lazy(() => import("./pages/SellerNotifications.jsx"));
 const SellerShopPage = lazy(() => import("./pages/SellerShopPage.jsx"));
 const TermsOfUse = lazy(() => import("./pages/legal/TermsOfUse.jsx"));
+const Unsubscribe = lazy(() => import("./pages/legal/Unsubscribe.jsx"));
 const Wishlist = lazy(() => import("./pages/Wishlist.jsx"));
 
 function SellerHome() {
@@ -112,6 +113,10 @@ export default function App() {
                     <Route path="/tarifs" element={<SellerPricing />} />
                     <Route path="/business" element={<SellerBusiness />} />
                     <Route path="/aide" element={<SellerHelp />} />
+                    {/* Pages légales accessibles depuis l'inscription vendeur. */}
+                    <Route path="/confidentialite" element={<PrivacyPolicy />} />
+                    <Route path="/cookies" element={<CookiesPolicy />} />
+                    <Route path="/conditions-generales" element={<TermsOfUse />} />
                   </Route>
                   <Route path="/login" element={<SellerAuth />} />
                   <Route path="/register" element={<SellerAuth />} />
@@ -163,6 +168,7 @@ export default function App() {
                     <Route path="/confidentialite" element={<PrivacyPolicy />} />
                     <Route path="/cookies" element={<CookiesPolicy />} />
                     <Route path="/conditions-generales" element={<TermsOfUse />} />
+                    <Route path="/desinscription" element={<Unsubscribe />} />
                     <Route path="/panier" element={<Cart />} />
                     <Route path="/commande" element={<RequireAccount message="Connectez-vous pour passer commande."><Checkout /></RequireAccount>} />
                     <Route path="/commande/confirmation" element={<OrderConfirmation />} />

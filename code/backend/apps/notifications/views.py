@@ -11,7 +11,25 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import BackofficeNotification, NotificationSettings, SellerNotification
+from .optout import opt_out, read_unsubscribe_token
 from .serializers import NotificationSettingsSerializer, SellerNotificationSerializer
+
+
+class UnsubscribeView(APIView):
+    """Opposition aux relances commerciales depuis le lien d'un email
+    (Code du numérique, art. 333 et 440) : gratuite, sans justification ni
+    connexion. POST { token } — le jeton signé porte l'email ; aucune donnée
+    personnelle n'est renvoyée."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        email = read_unsubscribe_token(request.data.get("token"))
+        if not email:
+            return Response({"detail": "Lien de désinscription invalide."}, status=status.HTTP_400_BAD_REQUEST)
+        opt_out(email)
+        return Response({"detail": "Vous ne recevrez plus de relances commerciales par email."})
 
 
 class NotificationSettingsView(APIView):

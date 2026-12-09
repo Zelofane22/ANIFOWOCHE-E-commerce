@@ -320,6 +320,15 @@ RESEND_FROM_EMAIL = config("RESEND_FROM_EMAIL", default="ANIFOWOCHE <onboarding@
 # (voir apps.orders.services.send_abandoned_cart_reminders).
 ABANDONED_CART_DELAY_HOURS = config("ABANDONED_CART_DELAY_HOURS", default=2, cast=int)
 
+# Protection des données (Code du numérique, Livre V) : version des CGU /
+# politique de confidentialité acceptée à l'inscription (doit suivre
+# LEGAL_UPDATED_AT_ISO côté frontend) et durées de conservation appliquées par
+# la commande ``purge_personal_data``.
+LEGAL_TERMS_VERSION = "2026-12-08"
+RETENTION_INACTIVE_ACCOUNT_DAYS = config("RETENTION_INACTIVE_ACCOUNT_DAYS", default=3 * 365, cast=int)
+RETENTION_ABANDONED_CART_DAYS = config("RETENTION_ABANDONED_CART_DAYS", default=90, cast=int)
+RETENTION_PAGEVIEW_DAYS = config("RETENTION_PAGEVIEW_DAYS", default=365, cast=int)
+
 # Tunnel ngrok (dev uniquement) pour tester en local les webhooks externes
 # (FedaPay...) qui ne peuvent pas atteindre localhost. Vide par défaut : la
 # commande `manage.py start_ngrok` refuse de démarrer sans token — voir

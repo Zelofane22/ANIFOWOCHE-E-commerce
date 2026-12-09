@@ -78,6 +78,13 @@
                 ANIFOWOCHE — cet email est envoyé automatiquement suite à votre activité sur notre boutique.<br>
                 Merci de ne pas répondre directement à ce message.
               </p>
+              {% if unsubscribe_url %}
+              <p style="margin:12px 0 0 0; color:#6b6b6b; font-size:12px; line-height:1.6; text-align:center;">
+                Vous ne souhaitez plus recevoir ce type de rappel ?
+                <a href="{{ unsubscribe_url }}" style="color:#6b6b6b; text-decoration:underline;">Se désinscrire</a>
+                {% if privacy_url %} · <a href="{{ privacy_url }}" style="color:#6b6b6b; text-decoration:underline;">Politique de confidentialité</a>{% endif %}
+              </p>
+              {% endif %}
             </td>
           </tr>
         </table>

@@ -138,6 +138,7 @@ class SellerRegisterSerializerTests(TestCase):
             "username": "newseller",
             "password": "Str0ngP@ss!",
             "password2": "Str0ngP@ss!",
+            "accept_terms": True,
             "display_name": "Mon Shop",
             "phone": "+2290190000000",
             "shop_name": "Boutique Tissus",

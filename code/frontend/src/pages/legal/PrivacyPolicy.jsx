@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { COMPANY } from "../../constants/legal.js";
+import { APDP, COMPANY, SUBPROCESSORS } from "../../constants/legal.js";
 import LegalLayout, {
   CompanyDetails,
   LegalList,
@@ -64,6 +64,11 @@ export default function PrivacyPolicy() {
               de retour.
             </>,
             <>
+              <strong className="font-semibold text-ink">Panier non finalisé</strong> : e-mail du compte
+              et articles du panier au moment du passage en caisse, pour pouvoir vous rappeler une
+              commande non terminée.
+            </>,
+            <>
               <strong className="font-semibold text-ink">Paiements</strong> : les transactions sont
               traitées par notre prestataire de paiement FedaPay. Nous recevons un identifiant de
               transaction et le statut du paiement, mais ne stockons ni numéro de carte bancaire ni
@@ -101,7 +106,12 @@ export default function PrivacyPolicy() {
             ["Vous envoyer des notifications de commande (e-mail, SMS, WhatsApp)", "Exécution du contrat"],
             ["Répondre à vos demandes de support", "Intérêt légitime"],
             ["Prévenir la fraude et sécuriser la plateforme", "Intérêt légitime"],
+            [
+              "Vous rappeler par e-mail un panier non finalisé",
+              "Intérêt légitime, avec droit d'opposition à l'inscription et dans chaque e-mail",
+            ],
             ["Mesurer l'audience et améliorer le site", "Intérêt légitime"],
+            ["Conserver la preuve de votre acceptation des CGU et de cette politique", "Obligation légale"],
             ["Conserver les factures et respecter nos obligations comptables", "Obligation légale"],
             ["Vous envoyer des offres commerciales", "Consentement (retirable à tout moment)"],
           ]}
@@ -113,16 +123,21 @@ export default function PrivacyPolicy() {
           Vos données sont accessibles aux personnes habilitées de {COMPANY.brand} et à nos
           prestataires, uniquement dans la limite de ce qui est nécessaire :
         </p>
+        <LegalTable
+          caption="Prestataires traitant des données pour notre compte"
+          headers={["Prestataire", "Rôle", "Pays d'établissement"]}
+          rows={SUBPROCESSORS.map((p) => [p.name, p.role, p.country])}
+        />
         <LegalList
           items={[
-            "l'hébergeur du site et de la base de données ;",
-            "FedaPay, pour l'encaissement des paiements Mobile Money et carte bancaire ;",
-            "Cloudinary, pour l'hébergement des images de produits et de boutiques ;",
-            "Sentry, pour le diagnostic des erreurs techniques ;",
             "les transporteurs et livreurs, qui reçoivent le nom, le téléphone et l'adresse de livraison ;",
-            "le vendeur concerné, qui reçoit les informations nécessaires à la préparation et à la livraison de votre commande.",
+            "le vendeur concerné, qui reçoit les informations nécessaires à la préparation et à la livraison de votre commande. Les CGU lui interdisent de les utiliser à d'autres fins, notamment pour vous démarcher.",
           ]}
         />
+        <p>
+          Nos prestataires agissent sur nos instructions, dans le cadre de contrats qui leur imposent
+          des obligations de sécurité et de confidentialité.
+        </p>
         <p>
           Nous ne vendons ni ne louons vos données personnelles. Elles ne sont communiquées à des
           tiers que dans les cas ci-dessus ou si la loi nous y oblige.
@@ -134,12 +149,21 @@ export default function PrivacyPolicy() {
           caption="Durées de conservation des données"
           headers={["Données", "Durée de conservation"]}
           rows={[
-            ["Compte client ou vendeur", "Pendant la vie du compte, puis 3 ans après la dernière activité"],
+            [
+              "Compte client",
+              "Pendant la vie du compte ; anonymisé 3 ans après la dernière connexion ou sur demande",
+            ],
+            ["Compte vendeur", "Pendant la vie du compte, puis 3 ans après la fermeture de la boutique"],
+            ["Panier non finalisé", "90 jours après la dernière activité, ou jusqu'à votre opposition"],
+            ["Preuve d'acceptation des CGU", "Pendant la vie du compte"],
             ["Commandes et factures", "10 ans à compter de la clôture de l'exercice comptable"],
             ["Demandes de retour", "3 ans après leur clôture"],
             ["Journaux techniques et erreurs", "12 mois maximum"],
             ["Panier et jetons de connexion", "Jusqu'à la suppression du panier, la déconnexion ou l'expiration du jeton"],
-            ["Données de mesure d'audience", "Le temps de la session de navigation"],
+            [
+              "Mesure d'audience",
+              "Identifiant de session : le temps de la visite ; statistiques anonymes : 12 mois",
+            ],
           ]}
         />
         <p>
@@ -150,10 +174,15 @@ export default function PrivacyPolicy() {
 
       <LegalSection id="transferts" title="Transferts hors du Bénin">
         <p>
-          Certains de nos prestataires techniques (hébergement, envoi d'e-mails, images, supervision
-          des erreurs) peuvent traiter des données en dehors du Bénin. Dans ce cas, nous veillons à
-          ce que ces transferts soient encadrés par des garanties contractuelles appropriées et
-          limités aux données strictement nécessaires.
+          Plusieurs de nos prestataires sont établis hors du Bénin, dans l'Union européenne ou aux
+          États-Unis (voir le tableau « Qui a accès à vos données ? »). Vos données peuvent donc être
+          hébergées ou traitées dans ces pays.
+        </p>
+        <p>
+          Conformément aux articles 391, 392 et 407 du Code du numérique, ces transferts sont soumis
+          à l'autorisation de l'{APDP.name} et sont limités aux données nécessaires à
+          l'exécution de votre commande et au fonctionnement du service. Nos prestataires sont tenus
+          contractuellement d'assurer un niveau de protection équivalent à celui exigé au Bénin.
         </p>
       </LegalSection>
 
@@ -167,7 +196,7 @@ export default function PrivacyPolicy() {
             "droit d'accès : obtenir une copie des données que nous détenons sur vous ;",
             "droit de rectification : corriger des informations inexactes ou incomplètes ;",
             "droit à l'effacement : demander la suppression de vos données, sous réserve de nos obligations légales ;",
-            "droit d'opposition : vous opposer à certains traitements, notamment au marketing ;",
+            "droit d'opposition : vous opposer à certains traitements, et gratuitement, sans justification, aux relances commerciales — case dédiée à l'inscription ou lien « Se désinscrire » présent dans chaque e-mail de relance ;",
             "droit à la portabilité : recevoir vos données dans un format lisible par machine ;",
             "droit de retirer votre consentement à tout moment, sans remettre en cause les traitements déjà effectués.",
           ]}
@@ -181,8 +210,17 @@ export default function PrivacyPolicy() {
           Nous répondons dans un délai maximal de 30 jours.
         </p>
         <p>
-          Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir l'Autorité de
-          protection des données personnelles compétente au {COMPANY.country}.
+          Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une
+          réclamation auprès de l'{APDP.name} :{" "}
+          <a
+            href={APDP.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-brand-dark underline-offset-2 hover:underline"
+          >
+            {APDP.url.replace("https://", "")}
+          </a>
+          .
         </p>
       </LegalSection>
 
@@ -193,8 +231,9 @@ export default function PrivacyPolicy() {
           sont restreints et les échanges avec nos prestataires de paiement sont chiffrés.
         </p>
         <p>
-          Aucun système n'est infaillible : en cas d'incident de sécurité susceptible d'affecter vos
-          données, nous vous informerons et prendrons les mesures nécessaires.
+          Aucun système n'est infaillible : en cas de violation de sécurité affectant vos données,
+          nous la notifions sans délai à l'APDP et aux personnes concernées, en précisant sa nature,
+          ses conséquences probables et les mesures prises (article 427 du Code du numérique).
         </p>
       </LegalSection>
 

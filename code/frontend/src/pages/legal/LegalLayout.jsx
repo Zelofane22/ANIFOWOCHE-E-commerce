@@ -87,6 +87,7 @@ export function CompanyDetails() {
     ["E-mail", COMPANY.email],
     ["Téléphone", COMPANY.phone],
     ["Hébergeur du site", COMPANY.host],
+    ...(COMPANY.apdpReference ? [["Formalité APDP", COMPANY.apdpReference]] : []),
   ];
 
   return (

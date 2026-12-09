@@ -11,3 +11,6 @@ export const markSellerNotificationRead = (id) =>
 
 export const markAllSellerNotificationsRead = () =>
   apiClient.post("/notifications/seller/mark-all-read/").then((res) => res.data);
+
+export const unsubscribeFromMarketing = (token) =>
+  apiClient.post("/notifications/unsubscribe/", { token }).then((res) => res.data);

@@ -670,6 +670,11 @@ def notify_abandoned_cart(cart):
         return False
     if not cart.email or not cart.items:
         return False
+    # Droit d'opposition aux relances (Code du numérique, art. 333 et 440).
+    from .optout import is_opted_out, unsubscribe_url
+
+    if is_opted_out(cart.email):
+        return False
 
     from apps.orders.services import estimated_total_xof  # Import local : évite le cycle notifications ↔ orders.
 
@@ -690,6 +695,8 @@ def notify_abandoned_cart(cart):
             "estimated_total": total,
             "cta_url": recover_url,
             "logo_url": f"{settings.FRONTEND_BASE_URL}/anifowoche-logo.png",
+            "unsubscribe_url": unsubscribe_url(cart.email),
+            "privacy_url": f"{settings.FRONTEND_BASE_URL.rstrip('/')}/confidentialite",
         },
     )
 

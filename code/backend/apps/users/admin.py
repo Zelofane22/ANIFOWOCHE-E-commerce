@@ -6,7 +6,8 @@ from unfold.forms import UserChangeForm, UserCreationForm
 from apps.notifications.models import Notification
 from apps.notifications.services import notify_account_created
 
-from .models import Address, AdminUser, Client, Profile
+from .models import Address, AdminUser, Client, LegalAcceptance, Profile
+from .privacy import anonymize_user
 
 
 class ProfileInline(StackedInline):
@@ -42,6 +43,35 @@ def send_welcome_email(modeladmin, request, queryset):
         )
 
 
+@admin.action(description="Anonymiser (demande d'effacement des données)")
+def anonymize_clients(modeladmin, request, queryset):
+    """Traite une demande d'effacement (Code du numérique, art. 441) : les
+    données d'identification sont supprimées, les commandes conservées."""
+    done, skipped = 0, 0
+    for client in queryset:
+        try:
+            anonymize_user(client)
+            done += 1
+        except ValueError:
+            skipped += 1
+    if done:
+        modeladmin.message_user(request, f"{done} compte(s) anonymisé(s).", messages.SUCCESS)
+    if skipped:
+        modeladmin.message_user(
+            request, f"{skipped} compte(s) vendeur ou admin ignoré(s) : procédure manuelle.", messages.WARNING
+        )
+
+
+class LegalAcceptanceInline(TabularInline):
+    model = LegalAcceptance
+    extra = 0
+    can_delete = False
+    readonly_fields = ["version", "accepted_at"]
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Client)
 class ClientAdmin(BaseUserAdmin, ModelAdmin):
     """Comptes clients (is_staff=False) — le queryset est filtré par le
@@ -62,7 +92,7 @@ class ClientAdmin(BaseUserAdmin, ModelAdmin):
         ("Dates importantes", {"fields": ("last_login", "date_joined")}),
     )
     readonly_fields = ["last_login", "date_joined"]
-    actions = [send_welcome_email]
+    actions = [send_welcome_email, anonymize_clients]
     date_hierarchy = "date_joined"
     ordering = ["-date_joined"]
 
@@ -71,7 +101,7 @@ class ClientAdmin(BaseUserAdmin, ModelAdmin):
         # pas encore (flux en deux étapes de UserAdmin).
         if obj is None:
             return []
-        return [ProfileInline, AddressInline]
+        return [ProfileInline, AddressInline, LegalAcceptanceInline]
 
 
 @admin.register(AdminUser)

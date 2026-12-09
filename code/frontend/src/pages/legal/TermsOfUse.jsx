@@ -52,8 +52,9 @@ export default function TermsOfUse() {
       <LegalSection id="acceptation" title="Acceptation des CGU">
         <p>
           La consultation du site vaut acceptation des présentes CGU. Lors de la création d'un
-          compte, d'une commande ou d'une inscription comme vendeur, vous confirmez avoir lu et
-          accepté ces conditions. Si vous ne les acceptez pas, vous devez cesser d'utiliser le site.
+          compte client ou vendeur, vous cochez une case confirmant avoir lu et accepté ces
+          conditions ainsi que la politique de confidentialité ; nous conservons la date et la
+          version acceptées. Si vous ne les acceptez pas, vous devez cesser d'utiliser le site.
         </p>
       </LegalSection>
 
@@ -94,6 +95,23 @@ export default function TermsOfUse() {
             "qu'il respecte la réglementation fiscale, sanitaire et commerciale applicable au Bénin.",
           ]}
         />
+        <p>
+          Le vendeur reçoit les données des clients (nom, téléphone, adresse de livraison) dans le
+          seul but de préparer, livrer et assurer le suivi de leurs commandes. Conformément au Livre
+          V du Code du numérique, il s'engage à :
+        </p>
+        <LegalList
+          items={[
+            "ne pas utiliser ces données à d'autres fins, notamment pour de la prospection commerciale par SMS, WhatsApp, e-mail ou appel, sans le consentement préalable du client ;",
+            "ne pas les communiquer, céder ou revendre à des tiers, hors transporteurs chargés de la livraison ;",
+            "les garder confidentielles, les protéger contre tout accès non autorisé et les supprimer une fois la commande et son service après-vente terminés ;",
+            "signaler sans délai à " + COMPANY.brand + " toute perte, fuite ou accès non autorisé à ces données.",
+          ]}
+        />
+        <p>
+          Tout manquement peut entraîner la suspension de la boutique, sans préjudice des sanctions
+          prévues par la loi.
+        </p>
         <p>
           Les offres et limites de chaque formule (nombre de produits actifs, volume de commandes,
           fonctionnalités) sont décrites sur la page Tarifs de l'espace vendeur. Une boutique peut
