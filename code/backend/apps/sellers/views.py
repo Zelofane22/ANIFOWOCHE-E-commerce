@@ -175,7 +175,7 @@ def _seller_report_payload(seller, request):
                 {"detail": "La date_from doit être antérieure ou égale à date_to."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        duration_days = (now_bound - period_start).days
+        duration_days = (now_bound - period_start).days + 1
         previous_start = period_start - timedelta(days=duration_days)
         days_used = duration_days
     else:
@@ -200,10 +200,24 @@ def _seller_report_payload(seller, request):
         previous_start = now - timedelta(days=2 * days)
         now_bound = now
 
-    orders_period = seller_orders.filter(created_at__gte=period_start)
-    orders_previous = seller_orders.filter(
-        created_at__gte=previous_start, created_at__lt=period_start
-    )
+    if has_date_range:
+        orders_period = seller_orders.filter(
+            created_at__date__gte=period_start,
+            created_at__date__lte=now_bound,
+        )
+        orders_previous = seller_orders.filter(
+            created_at__date__gte=previous_start,
+            created_at__date__lt=period_start,
+        )
+    else:
+        orders_period = seller_orders.filter(
+            created_at__gte=period_start,
+            created_at__lt=now_bound,
+        )
+        orders_previous = seller_orders.filter(
+            created_at__gte=previous_start,
+            created_at__lt=period_start,
+        )
 
     # KPIs de revenus et de commandes sur les deux périodes (hors annulations).
     non_cancelled_period = orders_period.exclude(status=Order.Status.CANCELLED)
@@ -269,23 +283,75 @@ def _seller_report_payload(seller, request):
         .order_by("status")
     )
 
-    # Top 5 des produits par chiffre d'affaires.
-    top_products = (
-        OrderItem.objects.filter(order__in=seller_orders)
+    # Top 5 des produits de la période, avec leur évolution sur la période précédente.
+    product_sales_period = list(
+        OrderItem.objects.filter(order__in=orders_period)
         .exclude(order__status=Order.Status.CANCELLED)
         .values("product__id", "product__name")
         .annotate(total_revenue=Sum(F("quantity") * F("unit_price_xof")), total_quantity=Sum("quantity"))
         .order_by("-total_revenue")[:5]
     )
+    product_sales_previous = {
+        row["product__id"]: row["total_revenue"]
+        for row in (
+            OrderItem.objects.filter(order__in=orders_previous)
+            .exclude(order__status=Order.Status.CANCELLED)
+            .values("product__id")
+            .annotate(total_revenue=Sum(F("quantity") * F("unit_price_xof")))
+        )
+    }
+    top_products = [
+        {
+            "id": row["product__id"],
+            "name": row["product__name"],
+            "revenue": row["total_revenue"],
+            "quantity": row["total_quantity"],
+            "revenue_change": _percent_change(
+                row["total_revenue"], product_sales_previous.get(row["product__id"], 0)
+            ),
+            "revenue_change_amount": row["total_revenue"] - product_sales_previous.get(row["product__id"], 0),
+        }
+        for row in product_sales_period
+    ]
 
-    # Chiffre d'affaires par catégorie de produits.
-    category_breakdown = (
-        OrderItem.objects.filter(order__in=seller_orders)
-        .exclude(order__status=Order.Status.CANCELLED)
-        .values("product__category__name")
-        .annotate(total=Sum(F("quantity") * F("unit_price_xof")))
-        .order_by("-total")
-    )
+    # Chiffre d'affaires par catégorie, comparé à la période précédente.
+    category_sales_period = {
+        row["product__category_id"]: row
+        for row in (
+            OrderItem.objects.filter(order__in=orders_period)
+            .exclude(order__status=Order.Status.CANCELLED)
+            .values("product__category_id", "product__category__name")
+            .annotate(total=Sum(F("quantity") * F("unit_price_xof")))
+        )
+    }
+    category_sales_previous = {
+        row["product__category_id"]: row
+        for row in (
+            OrderItem.objects.filter(order__in=orders_previous)
+            .exclude(order__status=Order.Status.CANCELLED)
+            .values("product__category_id", "product__category__name")
+            .annotate(total=Sum(F("quantity") * F("unit_price_xof")))
+        )
+    }
+    category_breakdown = [
+        {
+            "name": (
+                category_sales_period.get(category_id)
+                or category_sales_previous[category_id]
+            )["product__category__name"] or "Autres",
+            "total": (category_sales_period.get(category_id) or {}).get("total", 0),
+            "total_change": _percent_change(
+                (category_sales_period.get(category_id) or {}).get("total", 0),
+                (category_sales_previous.get(category_id) or {}).get("total", 0),
+            ),
+            "total_change_amount": (
+                (category_sales_period.get(category_id) or {}).get("total", 0)
+                - (category_sales_previous.get(category_id) or {}).get("total", 0)
+            ),
+        }
+        for category_id in category_sales_period.keys() | category_sales_previous.keys()
+    ]
+    category_breakdown.sort(key=lambda row: (-row["total"], row["name"]))
 
     # Alertes de stock faible et dernières commandes reçues.
     low_stock = seller_products.filter(stock__lte=LOW_STOCK_THRESHOLD).exclude(made_to_order=True).order_by("stock")[:5]
@@ -319,14 +385,8 @@ def _seller_report_payload(seller, request):
         ],
         "activity": activity,
         "status_distribution": {row["status"]: row["count"] for row in status_distribution},
-        "top_products": [
-            {"id": row["product__id"], "name": row["product__name"], "revenue": row["total_revenue"], "quantity": row["total_quantity"]}
-            for row in top_products
-        ],
-        "category_breakdown": [
-            {"name": row["product__category__name"] or "Autres", "total": row["total"]}
-            for row in category_breakdown
-        ],
+        "top_products": top_products,
+        "category_breakdown": category_breakdown,
         "low_stock": [
             {"id": p.id, "slug": p.slug, "name": p.name, "stock": p.stock}
             for p in low_stock

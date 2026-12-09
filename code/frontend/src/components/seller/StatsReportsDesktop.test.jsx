@@ -89,8 +89,14 @@ describe("ReportsDesktop", () => {
           }}
           metrics={{ products: 12, pending_orders: 2 }}
           chartData={[]}
-          topProducts={products}
-          categories={categories}
+          topProducts={[
+            { ...products[0], revenue_change: 17.5, revenue_change_amount: 5000 },
+            { ...products[1], revenue_change: -12.5, revenue_change_amount: -2000 },
+          ]}
+          categories={[
+            { ...categories[0], total_change: 8, total_change_amount: 2220 },
+            { ...categories[1], total_change: -5, total_change_amount: -500 },
+          ]}
           dateFrom=""
           dateTo=""
           error={null}
@@ -111,6 +117,10 @@ describe("ReportsDesktop", () => {
     expect(screen.getByText(/\+7.*000 F/)).toBeInTheDocument();
     expect(screen.getByText("+33.3%")).toBeInTheDocument();
     expect(screen.getByText("+1 commande")).toBeInTheDocument();
+    expect(screen.getByText("+17.5%")).toBeInTheDocument();
+    expect(screen.getByText(/\+5.*000 F/)).toBeInTheDocument();
+    expect(screen.getByText("-5%")).toBeInTheDocument();
+    expect(screen.getByText("-500 F")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Réinitialiser" })).not.toBeInTheDocument();
   });
 

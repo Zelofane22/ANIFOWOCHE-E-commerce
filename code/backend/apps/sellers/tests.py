@@ -914,7 +914,7 @@ class SellerDashboardPeriodTests(APITestCase):
             "date_to": "2026-01-15",
         })
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["kpi"]["period_days"], 14)
+        self.assertEqual(response.data["kpi"]["period_days"], 15)
 
     def test_kpi_changes_include_absolute_revenue_and_order_differences(self):
         product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=6000)
@@ -938,6 +938,40 @@ class SellerDashboardPeriodTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["kpi"]["revenue_change_amount"], 7000)
         self.assertEqual(response.data["kpi"]["orders_change_count"], 1)
+        self.assertEqual(response.data["top_products"][0]["revenue_change_amount"], 7000)
+        self.assertEqual(response.data["top_products"][0]["revenue_change"], 140.0)
+        self.assertEqual(response.data["category_breakdown"][0]["total_change_amount"], 7000)
+        self.assertEqual(response.data["category_breakdown"][0]["total_change"], 140.0)
+
+    def test_custom_range_compares_products_and_categories_to_previous_range(self):
+        product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=8000)
+        now = timezone.now()
+        current_created_at = now - timedelta(days=3)
+        current_end = timezone.localtime(current_created_at).date()
+        current_start = current_end - timedelta(days=2)
+
+        for total, created_at in (
+            (5000, now - timedelta(days=7)),
+            (8000, current_created_at),
+        ):
+            order = OrderFactory(
+                customer=UserFactory(),
+                total_xof=total,
+                status=Order.Status.DELIVERED,
+            )
+            OrderItemFactory(order=order, product=product, quantity=1, unit_price_xof=total)
+            Order.objects.filter(pk=order.pk).update(created_at=created_at)
+
+        response = self.client.get("/api/seller/dashboard/", {
+            "date_from": current_start.isoformat(),
+            "date_to": current_end.isoformat(),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["kpi"]["period_days"], 3)
+        self.assertEqual(response.data["kpi"]["revenue"], 8000)
+        self.assertEqual(response.data["top_products"][0]["revenue_change_amount"], 3000)
+        self.assertEqual(response.data["category_breakdown"][0]["total_change_amount"], 3000)
 
     def test_period_365_returns_monthly_chart(self):
         product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=5000)

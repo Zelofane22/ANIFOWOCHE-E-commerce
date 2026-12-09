@@ -38,7 +38,7 @@ export function KpiCard({ label, value, sub, change = null, icon: Icon, tone = "
   );
 }
 
-export function PeriodChange({ percentage, amount, type = "money", dark = false }) {
+export function PeriodChange({ percentage, amount, type = "money", dark = false, className = "" }) {
   if (!Number.isFinite(amount)) return null;
 
   const isNegative = amount < 0;
@@ -55,7 +55,7 @@ export function PeriodChange({ percentage, amount, type = "money", dark = false 
     : `${percentage >= 0 ? "+" : ""}${percentage}%`;
 
   return (
-    <div className={`mt-2 flex items-center gap-1.5 text-xs font-semibold ${color}`}>
+    <div className={`mt-2 flex items-center gap-1.5 text-xs font-semibold ${color} ${className}`}>
       <Icon size={14} aria-hidden="true" />
       <span>{percentageLabel}</span>
       <span>{sign}{absoluteValue}</span>
@@ -226,7 +226,14 @@ export function TopProductsCard({ products, title = "Top produits", className = 
                     </div>
                   </td>
                   <td className="py-3 text-right text-[13px] text-muted">{product.quantity}</td>
-                  <td className="whitespace-nowrap py-3 pr-6 text-right text-sm font-bold text-ink">{formatXof(revenue)}</td>
+                  <td className="py-3 pr-6 text-right text-sm font-bold text-ink">
+                    <span className="whitespace-nowrap">{formatXof(revenue)}</span>
+                    <PeriodChange
+                      percentage={product.revenue_change}
+                      amount={product.revenue_change_amount}
+                      className="justify-end text-[10px]"
+                    />
+                  </td>
                 </tr>
               );
             })}
@@ -255,6 +262,11 @@ export function CategoriesCard({ categories, className = "" }) {
                   <span className="whitespace-nowrap font-bold text-ink">{formatXof(value)}</span>
                   <span className="w-10 text-right text-xs text-[#9CA3AF]">{pct}%</span>
                 </div>
+                <PeriodChange
+                  percentage={category.total_change}
+                  amount={category.total_change_amount}
+                  className="text-[10px]"
+                />
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-100">
                   <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
                 </div>

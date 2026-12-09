@@ -381,6 +381,11 @@ export default function SellerReports() {
                         {product.quantity} vente{product.quantity > 1 ? "s" : ""}
                       </span>
                     </div>
+                    <PeriodChange
+                      percentage={product.revenue_change}
+                      amount={product.revenue_change_amount}
+                      className="text-[10px]"
+                    />
                   </div>
                 );
               })
@@ -397,9 +402,16 @@ export default function SellerReports() {
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {categories.map((category) => (
-                  <div key={category.name} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-xs">
-                    <span className="font-medium text-gray-600">{category.name}</span>
-                    <span className="font-bold text-gray-900">{formatXof(category.total)}</span>
+                  <div key={category.name} className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="block truncate font-medium text-gray-600">{category.name}</span>
+                      <PeriodChange
+                        percentage={category.total_change}
+                        amount={category.total_change_amount}
+                        className="text-[10px]"
+                      />
+                    </div>
+                    <span className="whitespace-nowrap font-bold text-gray-900">{formatXof(category.total)}</span>
                   </div>
                 ))}
               </div>
