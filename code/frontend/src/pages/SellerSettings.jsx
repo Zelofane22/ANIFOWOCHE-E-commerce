@@ -5,7 +5,6 @@ import {
   BarChartIcon,
   CheckIcon,
   ChevronRightIcon,
-  FileTextIcon,
   InfoIcon,
   LogOutIcon,
   MessageCircleIcon,
@@ -357,15 +356,9 @@ export default function SellerSettings() {
           />
           <SettingsRow
             icon={BarChartIcon}
-            label="Statistiques"
-            desc="Analyse détaillée de vos ventes"
+            label="Statistiques & exports"
+            desc="Analyse de vos ventes et export CSV"
             onClick={() => navigate("/stats")}
-          />
-          <SettingsRow
-            icon={FileTextIcon}
-            label="Rapports & exports"
-            desc="Générer et exporter vos rapports de vente"
-            onClick={() => navigate("/reports")}
           />
           <SettingsRow
             icon={ZapIcon}

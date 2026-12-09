@@ -1,9 +1,10 @@
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatNumber, formatXof } from "../../utils/format.js";
 import { LockIcon, TrendingDownIcon, TrendingUpIcon, ZapIcon } from "../icons.jsx";
 
-// Briques d'interface partagées par les vues desktop Statistiques et Rapports.
+// Briques d'interface partagées par les vues desktop et mobile de la page Statistiques.
 // Style repris de DashboardDesktop (cartes blanches, bordure fine, KPI à icône teintée).
 
 const TONES = {
@@ -17,11 +18,77 @@ const TONES = {
 const GOLD = "#C99F08";
 const GOLD_SOFT = "#E5D9A8";
 
-export function KpiCard({ label, value, sub, change = null, icon: Icon, tone = "brand", progress = null, progressClass = "bg-brand" }) {
+/**
+ * Bouton « ? » qui affiche la description d'une métrique.
+ * Clic/tap pour ouvrir (mobile), survol à la souris (desktop), Échap ou clic extérieur pour fermer.
+ * Sur petit écran la bulle s'affiche en bas de l'écran pour ne jamais déborder.
+ */
+export function InfoHint({ label, text, dark = false }) {
+  const [open, setOpen] = useState(false);
+  const [hover, setHover] = useState(false);
+  const ref = useRef(null);
+  const id = useId();
+  const visible = open || hover;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (event) => {
+      if (!ref.current?.contains(event.target)) setOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const buttonTone = dark
+    ? "border-white/30 text-white/60 hover:border-white hover:text-white"
+    : "border-black/15 text-[#9CA3AF] hover:border-brand hover:text-brand-dark";
+
+  return (
+    <span
+      ref={ref}
+      className="relative inline-flex shrink-0"
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHover(true); }}
+      onPointerLeave={(event) => { if (event.pointerType === "mouse") setHover(false); }}
+    >
+      <button
+        type="button"
+        aria-label={`Que signifie « ${label} » ?`}
+        aria-expanded={visible}
+        aria-describedby={visible ? id : undefined}
+        onClick={() => setOpen((value) => !value)}
+        className={`flex h-4 w-4 items-center justify-center rounded-full border text-[10px] font-bold leading-none transition ${buttonTone}`}
+      >
+        ?
+      </button>
+      {visible && (
+        <span
+          id={id}
+          role="tooltip"
+          className="fixed inset-x-4 bottom-6 z-50 rounded-xl bg-[#111827] px-4 py-3 text-left text-xs font-medium normal-case leading-relaxed tracking-normal text-white shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-full sm:mt-2 sm:w-64 sm:-translate-x-1/2"
+        >
+          <span className="mb-1 block font-bold">{label}</span>
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function KpiCard({ label, value, sub, change = null, icon: Icon, tone = "brand", progress = null, progressClass = "bg-brand", info = null }) {
   return (
     <div className="rounded-2xl border border-black/[0.07] bg-white p-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-[13px] font-semibold text-muted">{label}</p>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <p className="truncate text-[13px] font-semibold text-muted">{label}</p>
+          {info && <InfoHint label={label} text={info} />}
+        </div>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${TONES[tone]}`}>
           <Icon size={19} />
         </span>
@@ -66,14 +133,19 @@ export function PeriodChange({ percentage, amount, type = "money", dark = false,
   );
 }
 
-export function Card({ title, subtitle, aside, children, className = "", bodyClassName = "p-6" }) {
+export function Card({ title, subtitle, aside, info = null, children, className = "", bodyClassName = "p-6" }) {
   return (
     <section className={`min-w-0 rounded-2xl border border-black/[0.07] bg-white ${className}`}>
       <div className={bodyClassName}>
         {(title || aside) && (
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="min-w-0">
-              {title && <h2 className="text-base font-bold text-ink">{title}</h2>}
+              {title && (
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-base font-bold text-ink">{title}</h2>
+                  {info && <InfoHint label={title} text={info} />}
+                </div>
+              )}
               {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
             </div>
             {aside}
@@ -184,12 +256,15 @@ export function ActivityBars({ data, interval = 0, height = 180 }) {
   );
 }
 
-export function TopProductsCard({ products, title = "Top produits", className = "" }) {
+export function TopProductsCard({ products, title = "Top produits", info = null, className = "" }) {
   const maxRevenue = Math.max(...products.map((p) => Number(p.revenue) || 0), 1);
   return (
-    <section className={`min-w-0 overflow-hidden rounded-2xl border border-black/[0.07] bg-white ${className}`}>
+    <section className={`min-w-0 rounded-2xl border border-black/[0.07] bg-white ${className}`}>
       <div className="flex items-center gap-3 px-6 pt-5 pb-3.5">
-        <h2 className="flex-1 text-base font-bold text-ink">{title}</h2>
+        <div className="flex flex-1 items-center gap-1.5">
+          <h2 className="text-base font-bold text-ink">{title}</h2>
+          {info && <InfoHint label={title} text={info} />}
+        </div>
         <span className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF]">Top {products.length}</span>
       </div>
       {products.length === 0 ? (
@@ -244,10 +319,10 @@ export function TopProductsCard({ products, title = "Top produits", className = 
   );
 }
 
-export function CategoriesCard({ categories, className = "" }) {
+export function CategoriesCard({ categories, info = null, className = "" }) {
   const total = categories.reduce((sum, c) => sum + (Number(c.total) || 0), 0);
   return (
-    <Card title="Ventes par catégorie" subtitle={`${categories.length} catégorie${categories.length > 1 ? "s" : ""}`} className={className}>
+    <Card title="Ventes par catégorie" subtitle={`${categories.length} catégorie${categories.length > 1 ? "s" : ""}`} info={info} className={className}>
       {categories.length === 0 ? (
         <p className="py-8 text-center text-sm text-[#9CA3AF]">Aucune vente par catégorie sur cette période.</p>
       ) : (
@@ -279,10 +354,44 @@ export function CategoriesCard({ categories, className = "" }) {
   );
 }
 
+export function StatusBreakdown({ data, total, size = 176 }) {
+  if (!data.length) {
+    return <p className="py-12 text-center text-sm text-[#9CA3AF]">Aucune commande pour le moment.</p>;
+  }
+  return (
+    <div>
+      <div className="mx-auto" style={{ height: size, width: size }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={data} dataKey="value" innerRadius="57%" outerRadius="89%" paddingAngle={2}>
+              {data.map((item) => (
+                <Cell key={item.name} fill={item.color} />
+              ))}
+            </Pie>
+            <Tooltip />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="mt-5 space-y-2.5">
+        {data.map((item) => (
+          <li key={item.name} className="flex items-center gap-2 text-[13px]">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+            <span className="min-w-0 flex-1 truncate text-muted">{item.name}</span>
+            <span className="font-semibold text-ink">{item.value}</span>
+            <span className="w-10 text-right font-bold text-ink">
+              {total ? Math.round((item.value / total) * 100) : 0}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // Bandeau unique d'incitation à passer en Pro (au lieu d'un bouton par bloc verrouillé).
 export function ProUpsellBanner({ text }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-light px-5 py-4">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand-light px-4 py-3 lg:gap-4 lg:px-5 lg:py-4">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
           <ZapIcon size={16} />

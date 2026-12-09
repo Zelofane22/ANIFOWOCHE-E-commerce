@@ -1,6 +1,6 @@
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { BarChartIcon, CheckIcon, DollarSignIcon, TrendingUpIcon } from "../icons.jsx";
+import { CheckIcon, DollarSignIcon, ShoppingBagIcon, TrendingUpIcon } from "../icons.jsx";
 import { formatXof } from "../../utils/format.js";
+import { METRIC_INFO } from "./statsMetrics.js";
 import {
   ActivityBars,
   Card,
@@ -9,22 +9,20 @@ import {
   ProGateDesktop,
   ProUpsellBanner,
   RevenueBars,
+  StatusBreakdown,
   TopProductsCard,
 } from "./StatsDesktopUi.jsx";
+import CustomRangeFields from "./CustomRangeFields.jsx";
 
 /**
  * Vue desktop (>= lg) de la page Statistiques.
- * Toutes les données sont calculées dans SellerStats et passées en props.
+ * Données, période et export sont gérés par SellerStats ; tout arrive en props.
  */
 export default function StatsDesktop({
-  monthLabel,
-  revenue,
+  periodLabel,
+  kpi,
   averageRevenue,
-  orders,
-  validationRate,
-  validOrders,
-  cancelledOrders,
-  conversionRate,
+  averageUnit,
   chartData,
   statusData,
   totalStatusOrders,
@@ -35,59 +33,80 @@ export default function StatsDesktop({
   productData,
   categoryData,
   hasAdvancedStats,
+  customRange = null,
+  error = null,
 }) {
   const locked = !hasAdvancedStats;
+  const orders = kpi?.orders || 0;
+  const validationRate = Number(kpi?.conversion_rate || 0);
+  const activePoints = chartData.length;
+  const plural = activePoints > 1;
 
   return (
     <div className="space-y-6 px-8 pt-7 pb-8">
       {locked && (
-        <ProUpsellBanner text="Taux de validation et de conversion, répartition des commandes, activité et top produits sont réservés à l'offre Pro." />
+        <ProUpsellBanner text="Répartition des commandes et heures de forte activité sont réservées à l'offre Pro." />
       )}
+
+      {customRange && (
+        <div className="rounded-2xl border border-black/[0.07] bg-white px-6 py-4">
+          <CustomRangeFields {...customRange} />
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-2xl bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">
+          {error}
+        </p>
+      )}
+
       <div className="grid grid-cols-4 gap-5">
         <KpiCard
-          label="Revenus du mois"
-          value={formatXof(revenue)}
-          sub={monthLabel}
+          label="Chiffre d'affaires"
+          value={formatXof(kpi?.revenue)}
+          sub={periodLabel}
+          change={{ percentage: kpi?.revenue_change, amount: kpi?.revenue_change_amount }}
           icon={DollarSignIcon}
           tone="brand"
+          info={METRIC_INFO.revenue}
         />
         <KpiCard
-          label="Moyenne par jour"
-          value={formatXof(Math.round(averageRevenue))}
-          sub={`sur ${chartData.length} jour${chartData.length > 1 ? "s" : ""} actif${chartData.length > 1 ? "s" : ""}`}
-          icon={BarChartIcon}
+          label="Commandes"
+          value={orders}
+          sub={periodLabel}
+          change={{ percentage: kpi?.orders_change, amount: kpi?.orders_change_count, type: "count" }}
+          icon={ShoppingBagIcon}
           tone="blue"
+          info={METRIC_INFO.orders}
         />
-        <ProGateDesktop locked={locked} className="col-span-2">
-          <div className="grid grid-cols-2 gap-5">
-            <KpiCard
-              label="Taux de validation"
-              value={`${validationRate}%`}
-              sub={`${validOrders} validée${validOrders > 1 ? "s" : ""} · ${cancelledOrders} annulée${cancelledOrders > 1 ? "s" : ""}`}
-              icon={CheckIcon}
-              tone="emerald"
-              progress={validationRate}
-              progressClass="bg-emerald-500"
-            />
-            <KpiCard
-              label="Taux de conversion"
-              value={`${conversionRate}%`}
-              sub={`${orders} commande${orders > 1 ? "s" : ""} sur la période`}
-              icon={TrendingUpIcon}
-              tone="amber"
-              progress={Number(conversionRate) * 10}
-            />
-          </div>
-        </ProGateDesktop>
+        <KpiCard
+          label="Panier moyen"
+          value={formatXof(kpi?.avg_order_value)}
+          sub={`${formatXof(Math.round(averageRevenue))} / ${averageUnit} actif`}
+          icon={TrendingUpIcon}
+          tone="amber"
+          info={METRIC_INFO.avgOrder}
+        />
+        <KpiCard
+          label="Taux de validation"
+          value={`${validationRate}%`}
+          sub="commandes non annulées"
+          icon={CheckIcon}
+          tone="emerald"
+          progress={validationRate}
+          progressClass="bg-emerald-500"
+          info={METRIC_INFO.validation}
+        />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_360px] items-stretch gap-5">
         <Card
           title="Évolution du chiffre d'affaires"
-          subtitle={`Revenus par jour · ${monthLabel}`}
+          subtitle={periodLabel}
+          info={METRIC_INFO.revenueChart}
           aside={
             <span className="whitespace-nowrap rounded-full bg-[#F4F4F8] px-2.5 py-1 text-xs font-bold text-muted">
-              {chartData.length} jour{chartData.length > 1 ? "s" : ""} actif{chartData.length > 1 ? "s" : ""}
+              {activePoints} {averageUnit}{plural && averageUnit !== "mois" ? "s" : ""} actif{plural ? "s" : ""}
             </span>
           }
         >
@@ -95,37 +114,13 @@ export default function StatsDesktop({
         </Card>
 
         <ProGateDesktop locked={locked}>
-          <Card title="Répartition des commandes" subtitle="Par statut sur le mois" className="h-full">
-            {statusData.length ? (
-              <div>
-                <div className="mx-auto h-44 w-44">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={statusData} dataKey="value" innerRadius={50} outerRadius={78} paddingAngle={2}>
-                        {statusData.map((item) => (
-                          <Cell key={item.name} fill={item.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <ul className="mt-5 space-y-2.5">
-                  {statusData.map((item) => (
-                    <li key={item.name} className="flex items-center gap-2 text-[13px]">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="min-w-0 flex-1 truncate text-muted">{item.name}</span>
-                      <span className="font-semibold text-ink">{item.value}</span>
-                      <span className="w-10 text-right font-bold text-ink">
-                        {totalStatusOrders ? Math.round((item.value / totalStatusOrders) * 100) : 0}%
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="py-12 text-center text-sm text-[#9CA3AF]">Aucune commande sur cette période.</p>
-            )}
+          <Card
+            title="Répartition des commandes"
+            subtitle="Par statut, toutes périodes"
+            info={METRIC_INFO.statusBreakdown}
+            className="h-full"
+          >
+            <StatusBreakdown data={statusData} total={totalStatusOrders} />
           </Card>
         </ProGateDesktop>
       </div>
@@ -135,33 +130,32 @@ export default function StatsDesktop({
           <Card
             title="Jours de forte activité"
             subtitle={hasActivity ? `Pic : ${peakLabel}` : "Pas assez de commandes sur cette période."}
+            info={METRIC_INFO.activityDays}
           >
-            {hasActivity ? (
-              <ActivityBars data={weekdayData} />
-            ) : (
-              <div className="flex h-[180px] items-center justify-center rounded-xl bg-[#F9F9FB] text-sm text-[#9CA3AF]">
-                Aucune donnée
-              </div>
-            )}
+            {hasActivity ? <ActivityBars data={weekdayData} /> : <EmptyActivity />}
           </Card>
-          <Card title="Heures de forte activité" subtitle="Commandes par heure de la journée">
-            {hasActivity ? (
-              <ActivityBars data={hourData} interval={2} />
-            ) : (
-              <div className="flex h-[180px] items-center justify-center rounded-xl bg-[#F9F9FB] text-sm text-[#9CA3AF]">
-                Aucune donnée
-              </div>
-            )}
+          <Card
+            title="Heures de forte activité"
+            subtitle="Commandes par heure de la journée"
+            info={METRIC_INFO.activityHours}
+          >
+            {hasActivity ? <ActivityBars data={hourData} interval={2} /> : <EmptyActivity />}
           </Card>
         </div>
       </ProGateDesktop>
 
-      <ProGateDesktop locked={locked}>
-        <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-5">
-          <TopProductsCard products={productData} title="Par produit" />
-          <CategoriesCard categories={categoryData} />
-        </div>
-      </ProGateDesktop>
+      <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-5">
+        <TopProductsCard products={productData} info={METRIC_INFO.topProducts} />
+        <CategoriesCard categories={categoryData} info={METRIC_INFO.categories} />
+      </div>
+    </div>
+  );
+}
+
+function EmptyActivity() {
+  return (
+    <div className="flex h-[180px] items-center justify-center rounded-xl bg-[#F9F9FB] text-sm text-[#9CA3AF]">
+      Aucune donnée
     </div>
   );
 }
