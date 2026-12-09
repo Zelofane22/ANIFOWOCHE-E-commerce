@@ -305,8 +305,10 @@ def _seller_report_payload(seller, request):
         "kpi": {
             "revenue": revenue_period,
             "revenue_change": _percent_change(revenue_period, revenue_previous),
+            "revenue_change_amount": revenue_period - revenue_previous,
             "orders": orders_count_period,
             "orders_change": _percent_change(orders_count_period, orders_count_previous),
+            "orders_change_count": orders_count_period - orders_count_previous,
             "avg_order_value": avg_order_value,
             "conversion_rate": conversion_rate,
             "period_days": days_used,

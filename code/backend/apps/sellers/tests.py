@@ -916,6 +916,29 @@ class SellerDashboardPeriodTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["kpi"]["period_days"], 14)
 
+    def test_kpi_changes_include_absolute_revenue_and_order_differences(self):
+        product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=6000)
+        now = timezone.now()
+        orders = [
+            (5000, 8),
+            (6000, 1),
+            (6000, 2),
+        ]
+        for total, days_ago in orders:
+            order = OrderFactory(
+                customer=UserFactory(),
+                total_xof=total,
+                status=Order.Status.DELIVERED,
+            )
+            OrderItemFactory(order=order, product=product, quantity=1, unit_price_xof=total)
+            Order.objects.filter(pk=order.pk).update(created_at=now - timedelta(days=days_ago))
+
+        response = self.client.get("/api/seller/dashboard/", {"period": "7"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["kpi"]["revenue_change_amount"], 7000)
+        self.assertEqual(response.data["kpi"]["orders_change_count"], 1)
+
     def test_period_365_returns_monthly_chart(self):
         product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=5000)
         now = timezone.now()

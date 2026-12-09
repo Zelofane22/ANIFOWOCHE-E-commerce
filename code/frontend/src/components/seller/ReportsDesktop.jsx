@@ -44,6 +44,7 @@ export default function ReportsDesktop({
           label="Chiffre d'affaires"
           value={formatXof(kpi?.revenue)}
           sub={periodLabel}
+          change={{ percentage: kpi?.revenue_change, amount: kpi?.revenue_change_amount }}
           icon={DollarSignIcon}
           tone="brand"
         />
@@ -51,6 +52,7 @@ export default function ReportsDesktop({
           label="Commandes"
           value={orders}
           sub={`${kpi?.conversion_rate ?? 0}% validées`}
+          change={{ percentage: kpi?.orders_change, amount: kpi?.orders_change_count, type: "count" }}
           icon={ShoppingBagIcon}
           tone="blue"
         />

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatXof } from "../../utils/format.js";
-import { LockIcon, ZapIcon } from "../icons.jsx";
+import { formatNumber, formatXof } from "../../utils/format.js";
+import { LockIcon, TrendingDownIcon, TrendingUpIcon, ZapIcon } from "../icons.jsx";
 
 // Briques d'interface partagées par les vues desktop Statistiques et Rapports.
 // Style repris de DashboardDesktop (cartes blanches, bordure fine, KPI à icône teintée).
@@ -17,7 +17,7 @@ const TONES = {
 const GOLD = "#C99F08";
 const GOLD_SOFT = "#E5D9A8";
 
-export function KpiCard({ label, value, sub, icon: Icon, tone = "brand", progress = null, progressClass = "bg-brand" }) {
+export function KpiCard({ label, value, sub, change = null, icon: Icon, tone = "brand", progress = null, progressClass = "bg-brand" }) {
   return (
     <div className="rounded-2xl border border-black/[0.07] bg-white p-5">
       <div className="flex items-center justify-between gap-2">
@@ -28,11 +28,40 @@ export function KpiCard({ label, value, sub, icon: Icon, tone = "brand", progres
       </div>
       <p className="mt-2.5 truncate text-[28px] font-extrabold leading-tight text-ink">{value}</p>
       {sub && <p className="mt-2 truncate text-xs font-medium text-[#9CA3AF]">{sub}</p>}
+      {change && <PeriodChange {...change} />}
       {progress != null && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100">
           <div className={`h-full rounded-full ${progressClass}`} style={{ width: `${Math.min(Math.max(progress, 0), 100)}%` }} />
         </div>
       )}
+    </div>
+  );
+}
+
+export function PeriodChange({ percentage, amount, type = "money", dark = false }) {
+  if (!Number.isFinite(amount)) return null;
+
+  const isNegative = amount < 0;
+  const Icon = isNegative ? TrendingDownIcon : TrendingUpIcon;
+  const color = dark
+    ? isNegative ? "text-red-300" : "text-emerald-300"
+    : isNegative ? "text-red-600" : "text-emerald-700";
+  const sign = amount > 0 ? "+" : amount < 0 ? "-" : "";
+  const absoluteValue = type === "money"
+    ? formatXof(Math.abs(amount))
+    : `${formatNumber(Math.abs(amount))} commande${Math.abs(amount) === 1 ? "" : "s"}`;
+  const percentageLabel = percentage == null
+    ? amount === 0 ? "—" : "Nouveau"
+    : `${percentage >= 0 ? "+" : ""}${percentage}%`;
+
+  return (
+    <div className={`mt-2 flex items-center gap-1.5 text-xs font-semibold ${color}`}>
+      <Icon size={14} aria-hidden="true" />
+      <span>{percentageLabel}</span>
+      <span>{sign}{absoluteValue}</span>
+      <span className={dark ? "font-medium text-white/50" : "font-medium text-[#9CA3AF]"}>
+        vs période préc.
+      </span>
     </div>
   );
 }

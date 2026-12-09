@@ -77,7 +77,16 @@ describe("ReportsDesktop", () => {
       <MemoryRouter>
         <ReportsDesktop
           periodLabel="30 derniers jours"
-          kpi={{ revenue: 42000, orders: 4, conversion_rate: 75, avg_order_value: 10500 }}
+          kpi={{
+            revenue: 42000,
+            revenue_change: 20,
+            revenue_change_amount: 7000,
+            orders: 4,
+            orders_change: 33.3,
+            orders_change_count: 1,
+            conversion_rate: 75,
+            avg_order_value: 10500,
+          }}
           metrics={{ products: 12, pending_orders: 2 }}
           chartData={[]}
           topProducts={products}
@@ -98,7 +107,30 @@ describe("ReportsDesktop", () => {
     expect(screen.getByText("Panier moyen")).toBeInTheDocument();
     expect(screen.getByText("2 commandes en attente")).toBeInTheDocument();
     expect(screen.getByText("Aucune vente sur cette période.")).toBeInTheDocument();
+    expect(screen.getByText("+20%")).toBeInTheDocument();
+    expect(screen.getByText(/\+7.*000 F/)).toBeInTheDocument();
+    expect(screen.getByText("+33.3%")).toBeInTheDocument();
+    expect(screen.getByText("+1 commande")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Réinitialiser" })).not.toBeInTheDocument();
+  });
+
+  it("affiche les baisses avec une flèche et des valeurs négatives", () => {
+    renderReports({
+      kpi: {
+        revenue: 4000,
+        revenue_change: -50,
+        revenue_change_amount: -4000,
+        orders: 1,
+        orders_change: -50,
+        orders_change_count: -1,
+        conversion_rate: 50,
+        avg_order_value: 4000,
+      },
+    });
+
+    expect(screen.getAllByText("-50%").every((node) => node.parentElement.classList.contains("text-red-600"))).toBe(true);
+    expect(screen.getByText(/-4.*000 F/)).toBeInTheDocument();
+    expect(screen.getByText("-1 commande")).toBeInTheDocument();
   });
 
   it("transmet la période personnalisée et sa réinitialisation", () => {

@@ -12,6 +12,7 @@ import {
 } from "../components/icons.jsx";
 import SellerShell from "../components/seller/SellerShell.jsx";
 import ReportsDesktop from "../components/seller/ReportsDesktop.jsx";
+import { PeriodChange } from "../components/seller/StatsDesktopUi.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { formatXof } from "../utils/format.js";
 import { extractErrorMessage } from "../utils/apiError.js";
@@ -41,7 +42,7 @@ function formatShortDate(iso) {
   return year && month && day ? `${day}/${month}/${year}` : iso;
 }
 
-function SummaryCard({ icon: Icon, label, value, sub }) {
+function SummaryCard({ icon: Icon, label, value, sub, change }) {
   return (
     <div className="rounded-2xl border border-black/[0.05] bg-white p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-1.5">
@@ -50,6 +51,7 @@ function SummaryCard({ icon: Icon, label, value, sub }) {
       </div>
       <p className="text-2xl font-bold text-gray-900">{value}</p>
       {sub && <p className="mt-1 text-xs text-gray-400">{sub}</p>}
+      {change && <PeriodChange {...change} />}
     </div>
   );
 }
@@ -252,6 +254,11 @@ export default function SellerReports() {
             {data.kpi?.orders || 0} commande{(data.kpi?.orders || 0) > 1 ? "s" : ""} · panier moyen{" "}
             {formatXof(data.kpi?.avg_order_value)}
           </p>
+          <PeriodChange
+            percentage={data.kpi?.revenue_change}
+            amount={data.kpi?.revenue_change_amount}
+            dark
+          />
 
           <div className="mt-5 flex items-center gap-1 rounded-full bg-white/5 p-1">
             {PERIODS.map((p) => (
@@ -311,6 +318,11 @@ export default function SellerReports() {
               label="Commandes"
               value={data.kpi?.orders || 0}
               sub={`${data.kpi?.conversion_rate ?? 0}% validées`}
+              change={{
+                percentage: data.kpi?.orders_change,
+                amount: data.kpi?.orders_change_count,
+                type: "count",
+              }}
             />
             <SummaryCard
               icon={PackageIcon}
