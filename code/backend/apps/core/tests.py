@@ -518,6 +518,9 @@ class DashboardStoreScopeTests(TestCase):
         slow_shop = ShopFactory(name="Boutique lente", slug="boutique-lente")
         no_order_shop = ShopFactory(name="Sans commande", slug="sans-commande")
         recent_shop = ShopFactory(name="Boutique récente", slug="boutique-recente")
+        unpublished_shop = ShopFactory(
+            name="Boutique non publiée", slug="boutique-non-publiee", is_published=False
+        )
 
         for shop, age in (
             (fast_shop, 40),
@@ -525,7 +528,7 @@ class DashboardStoreScopeTests(TestCase):
             (no_order_shop, 40),
             (recent_shop, 2),
         ):
-            Shop.objects.filter(pk=shop.pk).update(created_at=now - timedelta(days=age))
+            Shop.objects.filter(pk=shop.pk).update(published_at=now - timedelta(days=age))
             shop.refresh_from_db()
 
         products = {
@@ -533,7 +536,7 @@ class DashboardStoreScopeTests(TestCase):
                 category=self.category, shop=shop, seller=shop.seller, is_active=True,
                 price_xof=1000,
             )
-            for shop in (fast_shop, slow_shop, no_order_shop, recent_shop)
+            for shop in (fast_shop, slow_shop, no_order_shop, recent_shop, unpublished_shop)
         }
         for shop, delay, status in (
             (fast_shop, 5, Order.Status.RECEIVED),
@@ -546,7 +549,7 @@ class DashboardStoreScopeTests(TestCase):
                 order=order, product=products[shop], quantity=1, unit_price_xof=1000
             )
             Order.objects.filter(pk=order.pk).update(
-                created_at=shop.created_at + timedelta(days=delay)
+                created_at=shop.published_at + timedelta(days=delay)
             )
 
         stats = first_order_delay_stats(

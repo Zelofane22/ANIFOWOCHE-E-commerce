@@ -69,17 +69,17 @@ def activation_stats(vendor_sellers):
 
 
 def first_order_delay_stats(vendor_shops, now):
-    """Délai entre création de la boutique et sa première commande non annulée."""
-    shops = vendor_shops.annotate(
+    """Délai entre publication de la boutique et sa première commande non annulée."""
+    shops = vendor_shops.filter(published_at__isnull=False).annotate(
         first_order_at=Min(
             "products__order_items__order__created_at",
             filter=(
                 ~Q(products__order_items__order__status=Order.Status.CANCELLED)
-                & Q(products__order_items__order__created_at__gte=F("created_at"))
+                & Q(products__order_items__order__created_at__gte=F("published_at"))
                 & Q(products__order_items__order__created_at__lte=now)
             ),
         )
-    ).values_list("created_at", "first_order_at")
+    ).values_list("published_at", "first_order_at")
 
     delays = []
     eligible_7_days = first_order_7_days = 0
@@ -87,9 +87,9 @@ def first_order_delay_stats(vendor_shops, now):
     seven_days = timedelta(days=7)
     thirty_days = timedelta(days=30)
 
-    for shop_created_at, first_order_at in shops:
-        mature_7_days = shop_created_at + seven_days <= now
-        mature_30_days = shop_created_at + thirty_days <= now
+    for shop_published_at, first_order_at in shops:
+        mature_7_days = shop_published_at + seven_days <= now
+        mature_30_days = shop_published_at + thirty_days <= now
         if mature_7_days:
             eligible_7_days += 1
         if mature_30_days:
@@ -97,7 +97,7 @@ def first_order_delay_stats(vendor_shops, now):
         if first_order_at is None:
             continue
 
-        delay = first_order_at - shop_created_at
+        delay = first_order_at - shop_published_at
         delays.append(delay.total_seconds() / 86400)
         if mature_7_days and delay <= seven_days:
             first_order_7_days += 1

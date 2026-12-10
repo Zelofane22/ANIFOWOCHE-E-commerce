@@ -43,6 +43,7 @@ class Shop(models.Model):
     description = models.TextField(blank=True)
     delivery_zones = models.ManyToManyField("delivery.DeliveryZone", blank=True, related_name="shops")
     is_published = models.BooleanField(default=True)
+    published_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_official = models.BooleanField(default=False, help_text="Boutique officielle anifowoche.com : aucune limite de plan. Plusieurs boutiques peuvent être officielles.")
     visible_on_main_store = models.BooleanField(
         default=True,
@@ -67,6 +68,11 @@ class Shop(models.Model):
         return f"/sellers/{self.slug}"
 
     def save(self, *args, **kwargs):
+        if self.is_published and self.published_at is None:
+            self.published_at = timezone.now()
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "published_at"}
         # Génère automatiquement un slug unique à partir du nom si absent.
         if not self.slug:
             self.slug = self._build_unique_slug(self.name)

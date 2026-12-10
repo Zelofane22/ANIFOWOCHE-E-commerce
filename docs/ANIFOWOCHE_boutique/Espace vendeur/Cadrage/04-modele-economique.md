@@ -110,7 +110,7 @@ Quand le produit devient stable, lancer les offres Starter et Pro avec une page 
 - Nombre de boutiques créées ;
 - Nombre de vendeurs actifs chaque semaine ;
 - Taux d'activation (vendeur ayant ≥ 5 produits publiés et ≥ 3 commandes) ;
-- Délai médian entre la création de la boutique et la première commande non annulée ; part des boutiques avec une première commande sous 7 et 30 jours (cohortes ayant atteint ces échéances).
+- Délai médian entre la publication de la boutique et la première commande non annulée ; part des boutiques avec une première commande dans les 7 et 30 jours (cohortes ayant atteint ces échéances).
 - ARPU ;
 - Mix Free/Starter/Pro ;
 - Taux de conversion gratuit vers payant ;

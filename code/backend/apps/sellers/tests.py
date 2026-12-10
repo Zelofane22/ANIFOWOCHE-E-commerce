@@ -645,6 +645,31 @@ class ShopOfficialStatusTests(TestCase):
         self.assertFalse(orders_quota_reached(seller))
 
 
+class ShopPublicationTimestampTests(TestCase):
+    def test_published_shop_gets_a_timestamp_on_creation(self):
+        shop = ShopFactory()
+
+        self.assertTrue(shop.is_published)
+        self.assertIsNotNone(shop.published_at)
+
+    def test_published_at_is_set_on_first_publication_and_preserved_on_republication(self):
+        shop = ShopFactory(is_published=False)
+        self.assertIsNone(shop.published_at)
+
+        shop.is_published = True
+        shop.save(update_fields=["is_published"])
+        first_published_at = shop.published_at
+        self.assertIsNotNone(first_published_at)
+
+        shop.is_published = False
+        shop.save(update_fields=["is_published"])
+        shop.is_published = True
+        shop.save(update_fields=["is_published"])
+        shop.refresh_from_db()
+
+        self.assertEqual(shop.published_at, first_published_at)
+
+
 class SellerPlanLimitsTests(APITestCase):
     """Limites du plan gratuit : 50 produits actifs, 5 commandes/mois, vitrine principale."""
 
