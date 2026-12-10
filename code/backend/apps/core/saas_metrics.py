@@ -5,7 +5,10 @@ Regroupées ici pour être partagées entre le tableau de bord admin
 la logique MRR / churn / activation / mix de plans.
 """
 
-from django.db.models import Count, Q, Sum
+from datetime import timedelta
+from statistics import median
+
+from django.db.models import Count, F, Min, Q, Sum
 from django.db.models.functions import TruncDate
 
 from apps.orders.models import Order
@@ -63,6 +66,60 @@ def activation_stats(vendor_sellers):
     ).count()
     rate = round(activated / total * 100, 1) if total else None
     return total, activated, rate
+
+
+def first_order_delay_stats(vendor_shops, now):
+    """Délai entre création de la boutique et sa première commande non annulée."""
+    shops = vendor_shops.annotate(
+        first_order_at=Min(
+            "products__order_items__order__created_at",
+            filter=(
+                ~Q(products__order_items__order__status=Order.Status.CANCELLED)
+                & Q(products__order_items__order__created_at__gte=F("created_at"))
+                & Q(products__order_items__order__created_at__lte=now)
+            ),
+        )
+    ).values_list("created_at", "first_order_at")
+
+    delays = []
+    eligible_7_days = first_order_7_days = 0
+    eligible_30_days = first_order_30_days = 0
+    seven_days = timedelta(days=7)
+    thirty_days = timedelta(days=30)
+
+    for shop_created_at, first_order_at in shops:
+        mature_7_days = shop_created_at + seven_days <= now
+        mature_30_days = shop_created_at + thirty_days <= now
+        if mature_7_days:
+            eligible_7_days += 1
+        if mature_30_days:
+            eligible_30_days += 1
+        if first_order_at is None:
+            continue
+
+        delay = first_order_at - shop_created_at
+        delays.append(delay.total_seconds() / 86400)
+        if mature_7_days and delay <= seven_days:
+            first_order_7_days += 1
+        if mature_30_days and delay <= thirty_days:
+            first_order_30_days += 1
+
+    return {
+        "median_days": round(median(delays), 1) if delays else None,
+        "with_first_order_count": len(delays),
+        "within_7_days_rate": (
+            round(first_order_7_days / eligible_7_days * 100, 1)
+            if eligible_7_days else None
+        ),
+        "within_7_days_count": first_order_7_days,
+        "within_7_days_eligible": eligible_7_days,
+        "within_30_days_rate": (
+            round(first_order_30_days / eligible_30_days * 100, 1)
+            if eligible_30_days else None
+        ),
+        "within_30_days_count": first_order_30_days,
+        "within_30_days_eligible": eligible_30_days,
+    }
 
 
 def paying_vendor_ids(as_of):

@@ -14,6 +14,7 @@ from apps.core.saas_metrics import (
     ACTIVATION_MIN_PRODUCTS,
     activation_stats,
     current_mrr,
+    first_order_delay_stats,
     paying_vendor_ids,
     percent_change,
     plan_breakdown,
@@ -84,6 +85,7 @@ def dashboard_callback(request, context):
 
     platform_orders_total = vendor_orders.count()
     platform_orders_by_plan = plan_breakdown(vendor_orders, "items__product__shop__seller__plan")
+    first_order_stats = first_order_delay_stats(vendor_shops, now)
 
     # Taux d'activation : vendeurs hors boutique officielle.
     vendor_sellers = SellerProfile.objects.exclude(shop__is_official=True)
@@ -144,6 +146,14 @@ def dashboard_callback(request, context):
             "platform_products_by_plan": platform_products_by_plan,
             "platform_orders_total": platform_orders_total,
             "platform_orders_by_plan": platform_orders_by_plan,
+            "first_order_median_days": first_order_stats["median_days"],
+            "first_order_with_order_count": first_order_stats["with_first_order_count"],
+            "first_order_within_7_days_rate": first_order_stats["within_7_days_rate"],
+            "first_order_within_7_days_count": first_order_stats["within_7_days_count"],
+            "first_order_within_7_days_eligible": first_order_stats["within_7_days_eligible"],
+            "first_order_within_30_days_rate": first_order_stats["within_30_days_rate"],
+            "first_order_within_30_days_count": first_order_stats["within_30_days_count"],
+            "first_order_within_30_days_eligible": first_order_stats["within_30_days_eligible"],
             "activation_vendors_total": activation_vendors_total,
             "activation_vendors_activated": activation_vendors_activated,
             "activation_rate": activation_rate,

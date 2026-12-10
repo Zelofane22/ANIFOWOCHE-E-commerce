@@ -96,6 +96,34 @@
                 (≥ {{ activation_min_products }} produits, ≥ {{ activation_min_orders }} commande)
             </div>
         </a>
+        <div class="anw-card">
+            <div class="anw-kpi-label">Délai avant première commande</div>
+            <div class="anw-kpi-value">
+                {% if first_order_median_days is not None %}{{ first_order_median_days }} jours{% else %}—{% endif %}
+            </div>
+            <div class="anw-kpi-change flat">
+                Depuis la création de la boutique ; commandes annulées exclues
+            </div>
+            <div class="anw-kpi-change flat">
+                Médiane sur {{ first_order_with_order_count }} boutiques ayant reçu une commande
+            </div>
+            <ul class="anw-plan-breakdown">
+                <li>
+                    En ≤ 7 jours :
+                    {% if first_order_within_7_days_rate is not None %}
+                        {{ first_order_within_7_days_rate }} %
+                    {% else %}—{% endif %}
+                    ({{ first_order_within_7_days_count }} / {{ first_order_within_7_days_eligible }} boutiques éligibles)
+                </li>
+                <li>
+                    En ≤ 30 jours :
+                    {% if first_order_within_30_days_rate is not None %}
+                        {{ first_order_within_30_days_rate }} %
+                    {% else %}—{% endif %}
+                    ({{ first_order_within_30_days_count }} / {{ first_order_within_30_days_eligible }} boutiques éligibles)
+                </li>
+            </ul>
+        </div>
     </div>
     <div class="anw-card-title" style="margin-top: 24px;">Business vendeurs</div>
     <p class="anw-subgreeting">Abonnements payants, sur les {{ period_days }} derniers jours sauf mention contraire.</p>
