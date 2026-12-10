@@ -26,8 +26,13 @@ class SellerProfileAdmin(ModelAdmin):
 
 @admin.register(Shop)
 class ShopAdmin(ModelAdmin):
-    """Lecture seule : ces données appartiennent au vendeur (gérées via /seller/*),
-    l'admin boutique ne doit pas pouvoir les modifier."""
+    """Création et édition réservées au backoffice admin.
+
+    Les boutiques officielles sont créées ici : cocher ``is_official`` promeut
+    automatiquement le vendeur au plan BUSINESS (``Shop.save``) et le rend
+    exempté de toute facturation. La suppression reste désactivée pour ne pas
+    orpheliner produits et commandes.
+    """
 
     list_display = ["name", "seller", "whatsapp_phone", "city", "is_published", "is_official", "visible_on_main_store", "created_at"]
     list_select_related = ["seller"]
@@ -36,12 +41,6 @@ class ShopAdmin(ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ["delivery_zones"]
     actions = ["set_as_official", "remove_official_status"]
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
 
     def has_delete_permission(self, request, obj=None):
         return False

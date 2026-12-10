@@ -33,3 +33,16 @@ Deux champs booléens contrôlent la visibilité d'une boutique :
 
 - `list_display` : name, slug, whatsapp_phone, city, **is_published**, **visible_on_main_store**, created_at
 - `list_filter` : is_published, **visible_on_main_store**, city
+
+## Boutiques officielles
+
+Une boutique officielle (`is_official`) est **créée ou marquée depuis ce backoffice**.
+Cocher la case (ou utiliser l'action « Marquer comme boutique officielle ») :
+
+- promeut automatiquement le vendeur au plan **BUSINESS** (`Shop.save`) ;
+- **n'est jamais facturée** : aucun abonnement, aucun rappel de paiement, aucune
+  rétrogradation automatique à l'expiration d'un ancien abonnement ;
+- est exemptée des limites de plan (produits, commandes, visibilité catalogue).
+
+La suppression d'une boutique reste désactivée dans l'admin (produits et commandes
+resteraient orphelins).

@@ -124,10 +124,21 @@ def plan_features(seller):
     return PLAN_FEATURES.get(seller.plan, PLAN_FEATURES["FREE"])
 
 
-def _is_main_store(seller):
-    """True si la boutique du vendeur est la boutique entreprise (exempte)."""
+def is_official_shop(seller):
+    """True si la boutique du vendeur est officielle.
+
+    Une boutique officielle est créée depuis le backoffice admin : elle est
+    automatiquement promue au plan BUSINESS (voir ``Shop.save``) et exemptée de
+    toute facturation (abonnement, rappels, rétrogradation) comme des limites
+    de plan.
+    """
     shop = getattr(seller, "shop", None)
     return shop is not None and shop.is_official
+
+
+def _is_main_store(seller):
+    """Alias historique de ``is_official_shop`` (boutique entreprise exemptée)."""
+    return is_official_shop(seller)
 
 
 def is_free(seller):

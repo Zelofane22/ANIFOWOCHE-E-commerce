@@ -532,17 +532,49 @@ class SellerAdminTests(TestCase):
         response = self.client.get("/admin/sellers/shop/")
         self.assertEqual(response.status_code, 200)
 
-    def test_shop_add_form_readonly(self):
-        # Lecture seule : le bouton « Ajouter » ne doit plus exister.
+    def test_shop_add_form_available(self):
+        # La création d'une boutique (dont officielle) se fait dans le backoffice.
         response = self.client.get("/admin/sellers/shop/add/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="_save"')
 
-    def test_shop_change_readonly(self):
-        # Détail toujours consultable, mais sans bouton Enregistrer/Supprimer.
+    def test_shop_change_form_is_editable(self):
         shop = ShopFactory()
         response = self.client.get(f"/admin/sellers/shop/{shop.pk}/change/")
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'name="_save"')
+        self.assertContains(response, 'name="_save"')
+        self.assertContains(response, 'name="is_official"')
+
+    def test_shop_delete_still_disabled(self):
+        # Pas de suppression : produits et commandes resteraient orphelins.
+        shop = ShopFactory()
+        response = self.client.get(f"/admin/sellers/shop/{shop.pk}/delete/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_created_official_shop_promotes_seller_to_business(self):
+        seller = SellerProfileFactory(plan=SellerProfile.Plan.FREE)
+
+        response = self.client.post(
+            "/admin/sellers/shop/add/",
+            {
+                "seller": seller.pk,
+                "name": "Boutique Officielle",
+                "slug": "boutique-officielle",
+                "whatsapp_phone": "+2290190000000",
+                "city": "Cotonou",
+                "description": "",
+                "is_published": "on",
+                "is_official": "on",
+                "visible_on_main_store": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        shop = Shop.objects.get(slug="boutique-officielle")
+        self.assertTrue(shop.is_official)
+        self.assertTrue(shop.visible_on_main_store)
+        seller.refresh_from_db()
+        self.assertEqual(seller.plan, SellerProfile.Plan.BUSINESS)
 
     def test_non_staff_cannot_access(self):
         user = UserFactory(username="regular-seller")

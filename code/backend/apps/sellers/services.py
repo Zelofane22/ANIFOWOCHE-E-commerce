@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from apps.payments.services import FedaPayClient, FedaPayError
 
-from .limits import PLAN_LIMITS, PLAN_ORDER
+from .limits import PLAN_LIMITS, PLAN_ORDER, is_official_shop
 from .models import SellerProfile, SellerSubscription
 
 logger = logging.getLogger(__name__)
@@ -30,6 +30,12 @@ REMINDER_MIN_INTERVAL_DAYS = 2
 SUBSCRIPTABLE_PLANS = (SellerProfile.Plan.STARTER, SellerProfile.Plan.PRO)
 
 MIN_UPGRADE_AMOUNT_XOF = 100  # TODO: vérifier le minimum FedaPay
+
+# Message unique renvoyé aux boutiques officielles (plan Business offert).
+OFFICIAL_NO_BILLING_MESSAGE = (
+    "Votre boutique officielle bénéficie du plan Business offert : "
+    "aucun abonnement ni paiement n'est requis."
+)
 
 # Statuts d'abonnement que le vendeur peut relancer lui-même (paiement non abouti).
 RELAUNCHABLE_SUBSCRIPTION_STATUSES = (
@@ -123,6 +129,8 @@ def compute_quote(seller, plan):
     ends_at, is_upgrade}. Lève SubscriptionError si le plan n'est pas
     souscriptible ou en cas de rétrogradation.
     """
+    if is_official_shop(seller):
+        raise SubscriptionError(OFFICIAL_NO_BILLING_MESSAGE)
     if plan not in SUBSCRIPTABLE_PLANS:
         raise SubscriptionError("Ce plan n'est pas souscriptible en ligne.")
     now = timezone.now()
@@ -176,6 +184,8 @@ def create_subscription(seller, plan):
     Lève SubscriptionError si le plan n'est pas souscriptible ou si l'initiation
     FedaPay échoue (l'abonnement est alors marqué FAILED pour l'audit).
     """
+    if is_official_shop(seller):
+        raise SubscriptionError(OFFICIAL_NO_BILLING_MESSAGE)
     if plan not in SUBSCRIPTABLE_PLANS:
         raise SubscriptionError("Ce plan n'est pas souscriptible en ligne.")
     quote = compute_quote(seller, plan)
@@ -204,6 +214,8 @@ def relaunch_subscription(subscription):
     nouvelle transaction FedaPay. La ligne d'origine est conservée pour l'audit,
     comme pour la relance d'un paiement de commande.
     """
+    if is_official_shop(subscription.seller):
+        raise SubscriptionError(OFFICIAL_NO_BILLING_MESSAGE)
     if subscription.status not in RELAUNCHABLE_SUBSCRIPTION_STATUSES:
         raise SubscriptionError(
             "Seuls les abonnements échoués, refusés ou annulés peuvent être relancés."
@@ -294,11 +306,15 @@ def expire_subscriptions():
     expired = (
         SellerSubscription.objects
         .filter(status=SellerSubscription.Status.APPROVED, ends_at__lt=now)
-        .select_related("seller")
+        .select_related("seller", "seller__shop")
     )
     downgraded = 0
     for subscription in expired:
         seller = subscription.seller
+        # Une boutique officielle n'est jamais facturée : aucune rétrogradation,
+        # même si un abonnement historique a expiré.
+        if is_official_shop(seller):
+            continue
         if seller.plan == subscription.plan:
             seller.plan = SellerProfile.Plan.FREE
             seller.save(update_fields=["plan", "updated_at"])
@@ -321,11 +337,16 @@ def remind_expiring_subscriptions():
     window_end = now + timedelta(days=REMINDER_WINDOW_DAYS)
     min_interval = timedelta(days=REMINDER_MIN_INTERVAL_DAYS)
 
-    candidates = SellerSubscription.objects.filter(
-        status=SellerSubscription.Status.APPROVED,
-        ends_at__gt=now,
-        ends_at__lte=window_end,
-    ).select_related("seller__user")
+    candidates = (
+        SellerSubscription.objects.filter(
+            status=SellerSubscription.Status.APPROVED,
+            ends_at__gt=now,
+            ends_at__lte=window_end,
+        )
+        # Aucun rappel de paiement pour une boutique officielle (non facturée).
+        .exclude(seller__shop__is_official=True)
+        .select_related("seller__user")
+    )
 
     sent = 0
     for subscription in candidates:

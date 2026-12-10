@@ -33,7 +33,7 @@ from apps.products.serializers import ProductSerializer
 from apps.promotions.services import active_discount_subquery
 from apps.users.serializers import UserSerializer
 
-from .limits import has_feature, orders_quota_reached, require_feature
+from .limits import has_feature, is_official_shop, orders_quota_reached, require_feature
 from .models import SellerProfile, Shop
 from .serializers import (
     PublicShopListSerializer,
@@ -776,6 +776,7 @@ class SellerSubscriptionView(APIView):
                     SellerSubscriptionSerializer(latest).data if latest else None
                 ),
                 "current_plan": seller.plan,
+                "is_official": is_official_shop(seller),
                 "limits": build_limits_payload(seller),
             }
         )

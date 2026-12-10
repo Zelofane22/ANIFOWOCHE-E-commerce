@@ -881,3 +881,83 @@ class SellerAnalyticsActiveTests(APITestCase):
         self.assertEqual(response.data["active_sellers"], 2)
         self.assertEqual(response.data["total_sellers"], 3)
         self.assertEqual(response.data["activation_rate"], 66.7)
+
+
+class OfficialShopBillingTests(APITestCase):
+    """Boutique officielle : BUSINESS automatique et aucune facturation."""
+
+    def setUp(self):
+        self.user = UserFactory(username="officielle", email="officielle@test.com")
+        self.seller = SellerProfileFactory(
+            user=self.user,
+            display_name="Boutique Officielle",
+            phone="+2290190000000",
+            plan=SellerProfile.Plan.FREE,
+        )
+        self.shop = ShopFactory(
+            seller=self.seller,
+            name="Boutique Officielle",
+            slug="boutique-officielle",
+            whatsapp_phone="+2290190000000",
+            is_official=True,
+        )
+        self.client.force_authenticate(user=self.user)
+
+    def test_official_shop_is_automatically_business(self):
+        self.seller.refresh_from_db()
+        self.assertEqual(self.seller.plan, SellerProfile.Plan.BUSINESS)
+
+    def test_subscription_payload_exposes_official_status(self):
+        response = self.client.get("/api/seller/subscription/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["is_official"])
+        self.assertEqual(response.data["current_plan"], SellerProfile.Plan.BUSINESS)
+
+    def test_official_shop_cannot_start_a_subscription(self):
+        response = self.client.post(
+            "/api/seller/subscription/", {"plan": "STARTER"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("officielle", response.data["detail"])
+        self.assertFalse(SellerSubscription.objects.filter(seller=self.seller).exists())
+
+    def test_official_shop_quote_is_rejected(self):
+        response = self.client.get("/api/seller/subscription/quote/?plan=STARTER")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("officielle", response.data["detail"])
+
+    def test_expiration_never_downgrades_an_official_shop(self):
+        SellerSubscription.objects.create(
+            seller=self.seller,
+            plan=SellerProfile.Plan.BUSINESS,
+            amount_xof=15000,
+            status=SellerSubscription.Status.APPROVED,
+            starts_at=timezone.now() - timedelta(days=60),
+            ends_at=timezone.now() - timedelta(days=1),
+        )
+
+        from .services import expire_subscriptions
+
+        self.assertEqual(expire_subscriptions(), 0)
+        self.seller.refresh_from_db()
+        self.assertEqual(self.seller.plan, SellerProfile.Plan.BUSINESS)
+
+    @mock.patch("apps.notifications.services._render_email_html", return_value="<html></html>")
+    @mock.patch("apps.notifications.services.ResendClient")
+    def test_no_payment_reminder_for_an_official_shop(self, mock_resend_cls, _mock_html):
+        SellerSubscription.objects.create(
+            seller=self.seller,
+            plan=SellerProfile.Plan.BUSINESS,
+            amount_xof=15000,
+            status=SellerSubscription.Status.APPROVED,
+            starts_at=timezone.now() - timedelta(days=27),
+            ends_at=timezone.now() + timedelta(days=3),
+        )
+
+        from .services import remind_expiring_subscriptions
+
+        self.assertEqual(remind_expiring_subscriptions(), 0)
+        mock_resend_cls.assert_not_called()

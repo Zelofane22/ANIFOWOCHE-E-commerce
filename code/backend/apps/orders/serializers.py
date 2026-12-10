@@ -8,7 +8,7 @@ from apps.delivery.models import DeliveryZone
 from apps.delivery.serializers import DeliveryZoneSerializer
 from apps.promotions.models import Coupon
 from apps.promotions.services import active_discount_percent
-from apps.sellers.limits import orders_quota_reached
+from apps.sellers.limits import has_feature, orders_quota_reached
 from apps.users.backends import validate_benin_phone
 
 from .models import Order, OrderItem
@@ -168,7 +168,7 @@ class OrderSerializer(serializers.ModelSerializer):
         if coupon_code:
             coupon = Coupon.objects.filter(code__iexact=coupon_code).first()
             if coupon and coupon.seller_id:
-                if coupon.seller.plan != coupon.seller.Plan.BUSINESS:
+                if not has_feature(coupon.seller, "promotions"):
                     raise serializers.ValidationError(
                         {"coupon_code": "Ce code coupon n'est plus actif pour cette boutique."}
                     )
@@ -209,7 +209,7 @@ class OrderSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"coupon_code": "Code coupon invalide ou expiré."}
             )
-        if coupon and coupon.seller_id and coupon.seller.plan != coupon.seller.Plan.BUSINESS:
+        if coupon and coupon.seller_id and not has_feature(coupon.seller, "promotions"):
             raise serializers.ValidationError(
                 {"coupon_code": "Ce code coupon n'est plus actif pour cette boutique."}
             )

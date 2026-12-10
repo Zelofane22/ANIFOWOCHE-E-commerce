@@ -18,7 +18,7 @@ export const updateSellerProfile = (data) =>
   apiClient.patch("/seller/profile/", data).then((res) => res.data);
 
 /**
- * @returns {Promise<{subscription: Subscription|null, current_plan: string, limits: Limits}>}
+ * @returns {Promise<{subscription: Subscription|null, current_plan: string, is_official: boolean, limits: Limits}>}
  */
 export const getSellerSubscription = () =>
   apiClient.get("/seller/subscription/").then((res) => res.data);

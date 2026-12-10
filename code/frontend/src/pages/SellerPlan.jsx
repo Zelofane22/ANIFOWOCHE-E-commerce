@@ -139,7 +139,8 @@ export default function SellerPlan() {
   }, [isAuthenticated, loading, navigate]);
 
   useEffect(() => {
-    if (!data) return;
+    // Une boutique officielle n'est jamais facturée : aucun devis à demander.
+    if (!data || data.is_official) return;
     const payable = ["STARTER", "PRO"].includes(selected);
     const current = data.current_plan;
     const eligible = current !== "FREE" && payable && selected !== current;
@@ -167,6 +168,7 @@ export default function SellerPlan() {
   const isPending = subscription?.status === "pending";
   const isApproved = subscription?.status === "approved";
   const isFree = data.current_plan === "FREE";
+  const isOfficial = Boolean(data.is_official);
   const isCancelRequested = isApproved && !!subscription?.cancel_requested_at;
   const currentPlanMeta = PLAN_META[data.current_plan];
 
@@ -279,6 +281,11 @@ export default function SellerPlan() {
             {isFree && (
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/60">
                 GRATUIT
+              </span>
+            )}
+            {isOfficial && (
+              <span className="rounded-full bg-[#7C3AED]/20 px-3 py-1 text-xs font-bold text-[#C4B5FD]">
+                Boutique officielle
               </span>
             )}
           </div>
@@ -566,7 +573,12 @@ export default function SellerPlan() {
         )}
 
         <div className="mt-5 bg-white rounded-[16px] shadow-sm border border-black/[0.05] p-5 lg:mt-6 lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-8 lg:p-6">
-          {isFree ? (
+          {isOfficial ? (
+            <div className="rounded-[12px] bg-green-50 border border-green-200 px-4 py-3 text-sm font-semibold text-green-800">
+              Boutique officielle : plan Business offert, aucun abonnement ni
+              paiement requis.
+            </div>
+          ) : isFree ? (
             <button
               type="button"
               onClick={handleSubscribe}
@@ -633,11 +645,13 @@ export default function SellerPlan() {
             </button>
           )}
 
-          <p className="mt-3 text-xs leading-5 text-[#9CA3AF] text-center lg:mt-0 lg:max-w-xl lg:text-left">
-            Paiement sécurisé par FedaPay (mobile money ou carte). L'abonnement
-            prend effet dès la confirmation du paiement et se renouvelle
-            mensuellement.
-          </p>
+          {!isOfficial && (
+            <p className="mt-3 text-xs leading-5 text-[#9CA3AF] text-center lg:mt-0 lg:max-w-xl lg:text-left">
+              Paiement sécurisé par FedaPay (mobile money ou carte). L'abonnement
+              prend effet dès la confirmation du paiement et se renouvelle
+              mensuellement.
+            </p>
+          )}
         </div>
       </div>
       <SubscriptionSuccessModal

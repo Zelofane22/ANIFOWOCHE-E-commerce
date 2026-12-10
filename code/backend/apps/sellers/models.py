@@ -76,6 +76,11 @@ class Shop(models.Model):
             SellerProfile.objects.filter(pk=self.seller_id).exclude(
                 plan=SellerProfile.Plan.BUSINESS
             ).update(plan=SellerProfile.Plan.BUSINESS)
+            if self.seller_id:
+                # Aligne l'instance en mémoire : la règle de visibilité qui suit
+                # (is_free) doit voir le plan BUSINESS, y compris pour une
+                # boutique tout juste créée depuis le backoffice admin.
+                self.seller.plan = SellerProfile.Plan.BUSINESS
         # Hygiène des données : une boutique FREE tierce ne peut pas figurer sur
         # le catalogue principal (la règle est aussi appliquée côté requêtes).
         from apps.sellers.limits import is_free  # Import local : évite le cycle au chargement.

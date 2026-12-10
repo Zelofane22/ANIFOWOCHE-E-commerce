@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.products.models import Product
+from apps.sellers.limits import has_feature
 
 from .models import Coupon
 from .serializers import ValidateCouponSerializer
@@ -27,7 +28,9 @@ class ValidateCouponView(APIView):
             return Response({"detail": "Code coupon invalide ou expiré."}, status=status.HTTP_400_BAD_REQUEST)
 
         if coupon.seller_id:
-            if coupon.seller.plan != coupon.seller.Plan.BUSINESS:
+            # ``has_feature`` inclut l'exemption des boutiques officielles
+            # (plan BUSINESS forcé, aucune facturation).
+            if not has_feature(coupon.seller, "promotions"):
                 return Response(
                     {"detail": "Ce code coupon n'est plus actif pour cette boutique."},
                     status=status.HTTP_400_BAD_REQUEST,
