@@ -1,23 +1,33 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { requestPasswordReset } from "../api/auth.js";
 import { getSellerProfile } from "../api/seller.js";
-import { ArrowRightIcon, StoreIcon } from "../components/icons.jsx";
+import { ArrowRightIcon, ChevronLeftIcon, CheckIcon } from "../components/icons.jsx";
+import { Field, FormAlert, PasswordInput, SubmitButton, inputClass } from "../components/seller/auth/AuthFields.jsx";
+import LegalConsentFields from "../components/legal/LegalConsentFields.jsx";
+import ShopLinkPreview from "../components/seller/auth/ShopLinkPreview.jsx";
+import { useSlugAvailability } from "../components/seller/auth/useSlugAvailability.js";
 import { useAuth } from "../context/useAuth.js";
 import { extractErrorMessage } from "../utils/apiError.js";
 
 const emptyLoginForm = { username: "", password: "" };
 const emptyRegisterForm = {
+  shop_name: "",
+  shop_slug: "",
+  display_name: "",
+  phone: "",
+  city: "",
+  shop_description: "",
   username: "",
   email: "",
   password: "",
   password2: "",
-  display_name: "",
-  phone: "",
-  city: "",
-  shop_name: "",
-  shop_slug: "",
-  shop_description: "",
+  accept_terms: false,
 };
+
+// Champs de chaque étape d'inscription : une erreur API renvoie à la bonne étape.
+const SHOP_STEP_FIELDS = ["shop_name", "shop_slug", "display_name", "phone", "city", "shop_description"];
+const ACCOUNT_STEP_FIELDS = ["username", "email", "password", "password2"];
 
 const toSlug = (value) =>
   value
@@ -28,65 +38,106 @@ const toSlug = (value) =>
     .replace(/(^-|-$)/g, "")
     .slice(0, 60);
 
-function Field({ label, children }) {
+// Variante tolérante pendant la saisie : garde le tiret final pour pouvoir
+// taper « mode-elite » (le slug envoyé est normalisé par toSlug).
+const toSlugDraft = (value) =>
+  value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-/, "")
+    .slice(0, 60);
+
+// Les vitrines sont servies sur le domaine principal (sans le préfixe « seller. »).
+const shopHost = typeof window === "undefined" ? "anifowoche.com" : window.location.hostname.replace(/^seller\./, "");
+
+/** Sépare les erreurs DRF par champ ; le reste devient un message global. */
+function splitApiErrors(err) {
+  const data = err?.response?.data;
+  if (!data || typeof data !== "object" || Array.isArray(data) || data.detail) {
+    return { fields: {}, global: extractErrorMessage(err) };
+  }
+  const fields = {};
+  const known = [...SHOP_STEP_FIELDS, ...ACCOUNT_STEP_FIELDS];
+  let global = null;
+  for (const [key, value] of Object.entries(data)) {
+    const message = Array.isArray(value) ? String(value[0]) : String(value);
+    if (known.includes(key)) fields[key] = message;
+    else global = global ?? message;
+  }
+  return { fields, global };
+}
+
+function SlugStatus({ status }) {
+  if (status === "checking") return <p className="mt-1.5 text-xs text-muted">Vérification du lien…</p>;
+  if (status === "available")
+    return (
+      <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-success">
+        <CheckIcon size={14} /> Ce lien est libre
+      </p>
+    );
+  if (status === "taken")
+    return (
+      <p className="mt-1.5 text-sm text-error-dark">
+        Ce lien est déjà pris. Ajoutez par exemple votre ville ou votre quartier.
+      </p>
+    );
+  return null;
+}
+
+function StepIndicator({ step }) {
+  const label = step === 1 ? "Votre boutique" : "Votre compte";
   return (
-    <label className="block text-sm font-medium text-ink">
-      {label}
-      <div className="mt-1.5">{children}</div>
-    </label>
+    <div className="mb-6">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+        Étape {step} sur 2 · <span className="text-ink">{label}</span>
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-1.5" aria-hidden="true">
+        <span className="h-1 rounded-full bg-brand" />
+        <span className={`h-1 rounded-full ${step === 2 ? "bg-brand" : "bg-black/10"}`} />
+      </div>
+    </div>
   );
 }
 
-const inputClass =
-  "w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-gray-500 focus:border-brand focus:ring-2 focus:ring-brand/20";
-
-export default function SellerAuth() {
-  const location = useLocation();
+function LoginPanel() {
   const navigate = useNavigate();
-  const { login, logout, registerSeller } = useAuth();
-  const initialMode = location.pathname.endsWith("/register") ? "register" : "login";
-  const [mode, setMode] = useState(initialMode);
-  const [loginForm, setLoginForm] = useState(emptyLoginForm);
-  const [registerForm, setRegisterForm] = useState(emptyRegisterForm);
+  const { login, logout } = useAuth();
+  const [view, setView] = useState("login");
+  const [form, setForm] = useState(emptyLoginForm);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetSent, setResetSent] = useState(null);
   const [error, setError] = useState(null);
+  const [noSellerSpace, setNoSellerSpace] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  const generatedSlug = useMemo(
-    () => toSlug(registerForm.shop_slug || registerForm.shop_name || registerForm.display_name),
-    [registerForm.display_name, registerForm.shop_name, registerForm.shop_slug],
-  );
 
   const handleLogin = async (event) => {
     event.preventDefault();
     setError(null);
+    setNoSellerSpace(false);
     setSubmitting(true);
     try {
-      await login(loginForm);
+      await login(form);
       await getSellerProfile();
       navigate("/dashboard", { replace: true });
     } catch (err) {
       logout();
-      setError(
-        err?.response?.status === 404
-          ? "Ce compte existe, mais il n'a pas encore d'espace vendeur."
-          : extractErrorMessage(err),
-      );
+      if (err?.response?.status === 404) setNoSellerSpace(true);
+      else if (err?.response?.status === 401) setError("Identifiant ou mot de passe incorrect.");
+      else setError(extractErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleRegister = async (event) => {
+  const handleReset = async (event) => {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      await registerSeller({
-        ...registerForm,
-        shop_slug: generatedSlug,
-        shop_name: registerForm.shop_name || registerForm.display_name,
-      });
-      navigate("/dashboard", { replace: true });
+      const data = await requestPasswordReset(resetEmail);
+      setResetSent(data?.detail || "Si un compte utilise cette adresse, un email vient de vous être envoyé.");
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -94,203 +145,412 @@ export default function SellerAuth() {
     }
   };
 
-  const switchMode = (nextMode) => {
-    setMode(nextMode);
+  const showView = (next) => {
+    setView(next);
     setError(null);
-    navigate(nextMode === "register" ? "/register" : "/login", { replace: true });
+    setResetSent(null);
+  };
+
+  if (view === "forgot") {
+    return (
+      <>
+        <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-ink">Mot de passe oublié</h1>
+        <p className="mt-2 text-[15px] leading-6 text-muted">
+          Saisissez l'email de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.
+        </p>
+        {resetSent ? (
+          <div className="mt-8 grid gap-5">
+            <p role="status" className="rounded-lg border border-success/25 bg-green-50 px-3.5 py-3 text-sm text-ink">
+              {resetSent}
+            </p>
+            <button type="button" onClick={() => showView("login")} className="text-sm font-semibold text-brand-dark hover:underline">
+              Retour à la connexion
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleReset} className="mt-8 grid gap-5">
+            <FormAlert>{error}</FormAlert>
+            <Field label="Email">
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className={inputClass}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                />
+              )}
+            </Field>
+            <SubmitButton busy={submitting} busyLabel="Envoi…">
+              Envoyer le lien
+            </SubmitButton>
+            <button type="button" onClick={() => showView("login")} className="text-sm font-semibold text-muted hover:text-ink">
+              Retour à la connexion
+            </button>
+          </form>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-ink">Connexion à votre espace vendeur</h1>
+      <p className="mt-2 text-[15px] text-muted">
+        Pas encore de boutique ?{" "}
+        <Link to="/register" replace className="font-semibold text-brand-dark hover:underline">
+          Créer ma boutique
+        </Link>
+      </p>
+
+      <form onSubmit={handleLogin} className="mt-8 grid gap-5">
+        <FormAlert>{error}</FormAlert>
+        {noSellerSpace && (
+          <div role="alert" className="rounded-lg border border-brand/40 bg-brand-pale px-3.5 py-3 text-sm text-ink">
+            Ce compte existe, mais il n'a pas encore d'espace vendeur.{" "}
+            <Link to="/register" replace className="font-semibold text-brand-dark hover:underline">
+              Créer une boutique
+            </Link>
+          </div>
+        )}
+        <Field label="Email, téléphone ou nom d'utilisateur">
+          {(a11y) => (
+            <input
+              {...a11y}
+              className={inputClass}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+            />
+          )}
+        </Field>
+        <div>
+          <Field label="Mot de passe">
+            {(a11y) => (
+              <PasswordInput
+                {...a11y}
+                autoComplete="current-password"
+                required
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+            )}
+          </Field>
+          <button
+            type="button"
+            onClick={() => showView("forgot")}
+            className="mt-2 text-sm font-semibold text-brand-dark hover:underline"
+          >
+            Mot de passe oublié ?
+          </button>
+        </div>
+        <SubmitButton busy={submitting} busyLabel="Connexion…">
+          Me connecter <ArrowRightIcon size={16} />
+        </SubmitButton>
+      </form>
+    </>
+  );
+}
+
+function RegisterPanel({ form, setForm, slug }) {
+  const navigate = useNavigate();
+  const { registerSeller } = useAuth();
+  const [step, setStep] = useState(1);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const slugStatus = useSlugAvailability(slug);
+
+  const update = (key) => (event) => {
+    const value = key === "shop_slug" ? toSlugDraft(event.target.value) : event.target.value;
+    setForm({ ...form, [key]: value });
+    if (fieldErrors[key]) setFieldErrors({ ...fieldErrors, [key]: undefined });
+  };
+
+  const handleShopStep = (event) => {
+    event.preventDefault();
+    if (slugStatus === "taken") return;
+    setError(null);
+    setStep(2);
+  };
+
+  const handleRegister = async (event) => {
+    event.preventDefault();
+    setError(null);
+    if (form.password !== form.password2) {
+      setFieldErrors({ ...fieldErrors, password2: "Les deux mots de passe ne correspondent pas." });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await registerSeller({ ...form, shop_slug: slug });
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      const { fields, global } = splitApiErrors(err);
+      setFieldErrors(fields);
+      setError(global);
+      if (SHOP_STEP_FIELDS.some((key) => fields[key])) setStep(1);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-surface-muted px-4 py-8 text-ink">
-      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-        <section className="hidden lg:block">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark">
-            <StoreIcon size={18} />
-            ANIF Seller
-          </Link>
-          <h1 className="mt-8 max-w-lg text-4xl font-bold leading-tight text-ink">
-            Un espace simple pour transformer les commandes WhatsApp en boutique suivie.
-          </h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-muted">
-            Créez votre boutique, partagez un lien clair et gardez une base propre pour les prochains
-            sprints : produits, commandes et messages WhatsApp.
-          </p>
-          <div className="mt-8 grid max-w-md gap-3 text-sm text-ink">
-            <div className="rounded-lg border border-black/10 bg-white px-4 py-3">Profil vendeur prêt</div>
-            <div className="rounded-lg border border-black/10 bg-white px-4 py-3">Slug boutique partageable</div>
-            <div className="rounded-lg border border-black/10 bg-white px-4 py-3">Navigation SaaS dédiée</div>
-          </div>
-        </section>
+    <>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-ink">Créer ma boutique</h1>
+      <p className="mt-2 text-[15px] text-muted">
+        Déjà inscrit ?{" "}
+        <Link to="/login" replace className="font-semibold text-brand-dark hover:underline">
+          Me connecter
+        </Link>
+      </p>
 
-        <section className="mx-auto w-full max-w-xl rounded-xl border border-black/10 bg-white p-5 shadow-sm sm:p-7">
-          <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mt-8">
+        <StepIndicator step={step} />
+
+        {step === 1 ? (
+          <form onSubmit={handleShopStep} className="grid gap-5">
+            <FormAlert>{error}</FormAlert>
+            <Field label="Nom de la boutique" error={fieldErrors.shop_name}>
+              {(a11y) => (
+                <input {...a11y} className={inputClass} required maxLength={150} value={form.shop_name} onChange={update("shop_name")} />
+              )}
+            </Field>
             <div>
-              <p className="text-sm font-semibold text-brand-dark">ANIF Seller</p>
-              <h2 className="mt-1 text-2xl font-bold text-ink">
-                {mode === "register" ? "Créer mon espace vendeur" : "Connexion vendeur"}
-              </h2>
+              <Field label="Lien de la boutique" error={fieldErrors.shop_slug}>
+                {(a11y) => (
+                  <div
+                    className={`flex overflow-hidden rounded-lg border bg-white transition focus-within:border-brand-dark focus-within:ring-2 focus-within:ring-brand/25 ${
+                      slugStatus === "taken" || fieldErrors.shop_slug ? "border-error" : "border-black/15"
+                    }`}
+                  >
+                    <span className="flex shrink-0 items-center border-r border-black/10 bg-surface-muted px-3 text-sm text-muted">
+                      <span className="hidden sm:inline">{shopHost}</span>/sellers/
+                    </span>
+                    <input
+                      {...a11y}
+                      aria-invalid={slugStatus === "taken" || a11y["aria-invalid"] ? true : undefined}
+                      className="w-full min-w-0 bg-white px-3 py-3 text-[15px] text-ink outline-none placeholder:text-gray-400"
+                      placeholder="nom-de-votre-boutique"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={form.shop_slug || slug}
+                      onChange={update("shop_slug")}
+                    />
+                  </div>
+                )}
+              </Field>
+              {!fieldErrors.shop_slug && <SlugStatus status={slugStatus} />}
             </div>
-            <StoreIcon size={28} className="text-brand-dark" />
-          </div>
-
-          <div className="mb-6 grid grid-cols-2 rounded-lg bg-gray-100 p-1 text-sm font-semibold">
-            <button
-              type="button"
-              onClick={() => switchMode("login")}
-              className={`rounded-md px-3 py-3 transition ${
-                mode === "login" ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"
-              }`}
-            >
-              Connexion
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode("register")}
-              className={`rounded-md px-3 py-3 transition ${
-                mode === "register" ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"
-              }`}
-            >
-              Inscription
-            </button>
-          </div>
-
-          {error && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-
-          {mode === "login" ? (
-            <form onSubmit={handleLogin} className="grid gap-4">
-              <Field label="Email, téléphone ou nom d'utilisateur">
+            <Field label="Votre nom" hint="Le nom du ou de la responsable, visible dans votre espace." error={fieldErrors.display_name}>
+              {(a11y) => (
                 <input
+                  {...a11y}
                   className={inputClass}
+                  autoComplete="name"
                   required
-                  value={loginForm.username}
-                  onChange={(e) => setLoginForm({ ...loginForm, username: e.target.value })}
+                  maxLength={150}
+                  value={form.display_name}
+                  onChange={update("display_name")}
                 />
-              </Field>
-              <Field label="Mot de passe">
+              )}
+            </Field>
+            <Field
+              label="Numéro WhatsApp"
+              hint="Format +229 01 XX XX XX XX. Vos clients vous écriront sur ce numéro."
+              error={fieldErrors.phone}
+            >
+              {(a11y) => (
                 <input
+                  {...a11y}
                   className={inputClass}
-                  type="password"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="+229 01 00 00 00 00"
                   required
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                  value={form.phone}
+                  onChange={update("phone")}
                 />
-              </Field>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-medium disabled:opacity-60"
-              >
-                {submitting ? "Connexion..." : "Entrer dans mon espace"}
-                <ArrowRightIcon size={15} />
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegister} className="grid gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Nom vendeur">
-                  <input
-                    className={inputClass}
-                    required
-                    value={registerForm.display_name}
-                    onChange={(e) => setRegisterForm({ ...registerForm, display_name: e.target.value })}
-                  />
-                </Field>
-                <Field label="Téléphone WhatsApp">
-                  <input
-                    className={inputClass}
-                    type="tel"
-                    required
-                    value={registerForm.phone}
-                    onChange={(e) => setRegisterForm({ ...registerForm, phone: e.target.value })}
-                  />
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Nom de boutique">
-                  <input
-                    className={inputClass}
-                    required
-                    value={registerForm.shop_name}
-                    onChange={(e) => setRegisterForm({ ...registerForm, shop_name: e.target.value })}
-                  />
-                </Field>
-                <Field label="Ville">
-                  <input
-                    className={inputClass}
-                    value={registerForm.city}
-                    onChange={(e) => setRegisterForm({ ...registerForm, city: e.target.value })}
-                  />
-                </Field>
-              </div>
-              <Field label="Lien boutique">
-                <div className="flex overflow-hidden rounded-lg border border-black/15 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
-                  <span className="hidden shrink-0 bg-gray-50 px-3 py-2.5 text-sm text-muted sm:inline">
-                    /sellers/
-                  </span>
-                  <input
-                    className="w-full bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-gray-500"
-                    value={registerForm.shop_slug || generatedSlug}
-                    onChange={(e) => setRegisterForm({ ...registerForm, shop_slug: toSlug(e.target.value) })}
-                  />
-                </div>
-              </Field>
-              <Field label="Description courte">
+              )}
+            </Field>
+            <Field label="Ville" optional error={fieldErrors.city}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className={inputClass}
+                  autoComplete="address-level2"
+                  placeholder="Cotonou"
+                  maxLength={100}
+                  value={form.city}
+                  onChange={update("city")}
+                />
+              )}
+            </Field>
+            <Field label="Ce que vous vendez" optional hint="Une phrase, affichée sur votre vitrine." error={fieldErrors.shop_description}>
+              {(a11y) => (
                 <textarea
+                  {...a11y}
                   className={`${inputClass} min-h-20 resize-y`}
-                  value={registerForm.shop_description}
-                  onChange={(e) => setRegisterForm({ ...registerForm, shop_description: e.target.value })}
+                  placeholder="Pagnes wax, robes sur mesure et accessoires."
+                  value={form.shop_description}
+                  onChange={update("shop_description")}
                 />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Nom d'utilisateur">
-                  <input
-                    className={inputClass}
-                    required
-                    value={registerForm.username}
-                    onChange={(e) => setRegisterForm({ ...registerForm, username: e.target.value })}
-                  />
-                </Field>
-                <Field label="Email">
-                  <input
-                    className={inputClass}
-                    type="email"
-                    value={registerForm.email}
-                    onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
-                  />
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Mot de passe">
-                  <input
-                    className={inputClass}
-                    type="password"
-                    required
-                    value={registerForm.password}
-                    onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
-                  />
-                </Field>
-                <Field label="Confirmation">
-                  <input
-                    className={inputClass}
-                    type="password"
-                    required
-                    value={registerForm.password2}
-                    onChange={(e) => setRegisterForm({ ...registerForm, password2: e.target.value })}
-                  />
-                </Field>
-              </div>
+              )}
+            </Field>
+            <SubmitButton busy={false}>
+              Continuer <ArrowRightIcon size={16} />
+            </SubmitButton>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister} className="grid gap-5">
+            <FormAlert>{error}</FormAlert>
+            <Field
+              label="Nom d'utilisateur"
+              hint="Pour vous connecter. Votre email ou votre téléphone fonctionneront aussi."
+              error={fieldErrors.username}
+            >
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className={inputClass}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  value={form.username}
+                  onChange={update("username")}
+                />
+              )}
+            </Field>
+            <Field label="Email" optional hint="Recommandé : sert à récupérer votre mot de passe." error={fieldErrors.email}>
+              {(a11y) => (
+                <input {...a11y} className={inputClass} type="email" autoComplete="email" value={form.email} onChange={update("email")} />
+              )}
+            </Field>
+            <Field label="Mot de passe" hint="8 caractères minimum, pas uniquement des chiffres." error={fieldErrors.password}>
+              {(a11y) => (
+                <PasswordInput {...a11y} autoComplete="new-password" required minLength={8} value={form.password} onChange={update("password")} />
+              )}
+            </Field>
+            <Field label="Confirmer le mot de passe" error={fieldErrors.password2}>
+              {(a11y) => (
+                <PasswordInput {...a11y} autoComplete="new-password" required value={form.password2} onChange={update("password2")} />
+              )}
+            </Field>
+            <LegalConsentFields
+              idPrefix="seller-register"
+              acceptTerms={form.accept_terms}
+              onAcceptTermsChange={(checked) => setForm({ ...form, accept_terms: checked })}
+            />
+            <div className="grid grid-cols-[auto_1fr] gap-3">
               <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-medium disabled:opacity-60"
+                type="button"
+                onClick={() => setStep(1)}
+                className="inline-flex min-h-12 items-center gap-1 rounded-lg border border-black/15 px-4 text-[15px] font-semibold text-ink transition hover:border-black/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
               >
-                {submitting ? "Création..." : "Créer mon espace vendeur"}
-                <ArrowRightIcon size={15} />
+                <ChevronLeftIcon size={16} /> Retour
               </button>
-            </form>
-          )}
-        </section>
+              <SubmitButton busy={submitting} busyLabel="Création…">
+                Créer ma boutique
+              </SubmitButton>
+            </div>
+          </form>
+        )}
       </div>
+    </>
+  );
+}
+
+export default function SellerAuth() {
+  const location = useLocation();
+  const isRegister = location.pathname.endsWith("/register");
+  // L'état d'inscription vit ici pour alimenter l'aperçu WhatsApp en direct.
+  const [registerForm, setRegisterForm] = useState(emptyRegisterForm);
+  const slug = useMemo(
+    () => toSlug(registerForm.shop_slug || registerForm.shop_name),
+    [registerForm.shop_slug, registerForm.shop_name],
+  );
+
+  const preview = isRegister
+    ? {
+        shopName: registerForm.shop_name,
+        city: registerForm.city,
+        description: registerForm.shop_description,
+        url: `${shopHost}/sellers/${slug || "votre-boutique"}`,
+      }
+    : {
+        shopName: "Afi Wax",
+        city: "Cotonou",
+        description: "Pagnes wax et robes sur mesure.",
+        url: `${shopHost}/sellers/afi-wax`,
+        customerMessage: "Bonjour ! La robe Ankara est dispo en taille M ? Je la prends 🙏",
+      };
+
+  return (
+    <div className="min-h-screen bg-white text-ink lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <aside className="relative hidden overflow-hidden bg-charcoal lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-brand/20 via-transparent to-transparent" />
+        <div className="relative flex flex-1 flex-col px-10 py-10 xl:px-14">
+          <Link to="/" className="inline-flex items-center gap-2 self-start rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+            <img src="/anifowoche-logo-seller.png" alt="" className="h-8 w-8 rounded-md object-contain" />
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              Espace <span className="text-brand">vendeur</span>
+            </span>
+          </Link>
+
+          <div className="my-auto py-12">
+            <h2 className="max-w-md text-[34px] font-extrabold leading-[1.15] tracking-tight text-white">
+              {isRegister ? "Voici le lien que vos clients recevront." : "Votre boutique tient dans un lien."}
+            </h2>
+            <p className="mt-4 max-w-sm text-[15px] leading-6 text-white/65">
+              {isRegister
+                ? "L'aperçu se remplit au fur et à mesure que vous complétez le formulaire."
+                : "Partagez-le sur WhatsApp : vos clients voient vos produits et vous écrivent pour commander."}
+            </p>
+            <div className="mt-10">
+              <ShopLinkPreview {...preview} />
+            </div>
+          </div>
+
+          <p className="text-xs text-white/40">Une plateforme ANIFOWOCHE · Cotonou, Bénin</p>
+        </div>
+      </aside>
+
+      <main className="flex min-h-screen flex-col bg-white">
+        <header className="flex items-center justify-between px-5 py-4 sm:px-8">
+          <Link to="/" className="inline-flex items-center gap-2 rounded-md lg:invisible focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-dark">
+            <img src="/anifowoche-logo-seller.png" alt="" className="h-7 w-7 rounded-md object-contain" />
+            <span className="text-base font-extrabold tracking-tight">
+              Espace <span className="text-brand-dark">vendeur</span>
+            </span>
+          </Link>
+          <Link to="/" className="inline-flex items-center gap-1 text-sm font-semibold text-muted transition hover:text-ink">
+            <ChevronLeftIcon size={16} /> Retour au site
+          </Link>
+        </header>
+
+        <div className="flex flex-1 items-start justify-center px-5 pb-12 pt-4 sm:px-8 lg:items-center lg:pt-0">
+          <div className="w-full max-w-md">
+            {isRegister ? (
+              <RegisterPanel form={registerForm} setForm={setRegisterForm} slug={slug} />
+            ) : (
+              <>
+                <LoginPanel />
+                <div className="mt-12 rounded-2xl bg-charcoal p-4 lg:hidden">
+                  <p className="mb-3 text-sm font-semibold text-white/80">Ce que vos clients reçoivent sur WhatsApp</p>
+                  <ShopLinkPreview {...preview} />
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

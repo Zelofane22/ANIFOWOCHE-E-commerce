@@ -5,7 +5,6 @@ import {
   BarChartIcon,
   CheckIcon,
   ChevronRightIcon,
-  FileTextIcon,
   InfoIcon,
   LogOutIcon,
   MessageCircleIcon,
@@ -15,6 +14,7 @@ import {
 } from "../components/icons.jsx";
 import SellerShell from "../components/seller/SellerShell.jsx";
 import { useAuth } from "../context/useAuth.js";
+import { useSeller } from "../context/useSeller.js";
 import { extractErrorMessage } from "../utils/apiError.js";
 
 const inputClass =
@@ -90,6 +90,7 @@ function NotificationToggle({ label, enabled, onChange }) {
 export default function SellerSettings() {
   const navigate = useNavigate();
   const { logout, loading, isAuthenticated, user } = useAuth();
+  const { refresh: refreshSummary } = useSeller();
   const [seller, setSeller] = useState(null);
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
@@ -133,6 +134,7 @@ export default function SellerSettings() {
         phone: form.phone,
         city: form.city,
       });
+      refreshSummary();
       setSeller((prev) => ({ ...prev, ...data, shop: prev.shop }));
       setSuccess("Profil mis à jour.");
       setEditingProfile(false);
@@ -164,14 +166,21 @@ export default function SellerSettings() {
   const initials = getInitials(seller.display_name);
   const quotaReached = seller.limits?.orders_quota_reached;
 
+  const desktopHeader = {
+    title: "Paramètres",
+    subtitle: "Profil vendeur, abonnement, préférences et aide",
+  };
+
   return (
-    <SellerShell seller={seller} pendingCount={0}>
-      {/* Header */}
-      <div className="bg-white px-5 pt-12 pb-4 border-b border-black/[0.05] sticky top-0 z-10">
+    <SellerShell seller={seller} header={desktopHeader}>
+      {/* Header (mobile) */}
+      <div className="bg-white px-5 pt-12 pb-4 border-b border-black/[0.05] sticky top-0 z-10 lg:hidden">
         <h1 className="text-xl font-bold text-[#111827]">Plus</h1>
       </div>
 
-      <div className="px-4 pt-4 pb-8 space-y-3 max-w-lg mx-auto">
+      {/* Mobile : une seule colonne. Desktop : deux colonnes de cartes. */}
+      <div className="px-4 pt-4 pb-8 space-y-3 max-w-lg mx-auto lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 lg:px-8 lg:pt-6">
+        <div className="space-y-3 lg:space-y-6">
         {/* ── Profile Card ── */}
         <button
           type="button"
@@ -302,7 +311,9 @@ export default function SellerSettings() {
             </div>
           )}
         </div>
+        </div>
 
+        <div className="space-y-3 lg:space-y-6">
         {/* ── Préférences ── */}
         <div className="bg-white rounded-[16px] shadow-sm border border-black/[0.05] divide-y divide-black/[0.04]">
           <div className="px-4 pt-3 pb-2">
@@ -345,15 +356,9 @@ export default function SellerSettings() {
           />
           <SettingsRow
             icon={BarChartIcon}
-            label="Statistiques"
-            desc="Analyse détaillée de vos ventes"
+            label="Statistiques & exports"
+            desc="Analyse de vos ventes et export CSV"
             onClick={() => navigate("/stats")}
-          />
-          <SettingsRow
-            icon={FileTextIcon}
-            label="Rapports & exports"
-            desc="Générer et exporter vos rapports de vente"
-            onClick={() => navigate("/reports")}
           />
           <SettingsRow
             icon={ZapIcon}
@@ -364,7 +369,7 @@ export default function SellerSettings() {
           <SettingsRow
             icon={InfoIcon}
             label="À propos"
-            desc="ANIF Seller — v1.4.2"
+            desc="Espace vendeur — v1.4.2"
             onClick={() => {}}
           />
         </div>
@@ -381,6 +386,7 @@ export default function SellerSettings() {
             </div>
             <p className="font-semibold text-sm text-red-600">Se déconnecter</p>
           </button>
+        </div>
         </div>
       </div>
     </SellerShell>

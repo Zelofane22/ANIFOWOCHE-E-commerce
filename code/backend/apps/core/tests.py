@@ -16,7 +16,7 @@ from apps.delivery.models import DeliverySlot, DeliveryZone
 from apps.products.models import Category, Product
 
 from apps.orders.models import Order
-from apps.sellers.models import SellerSubscription, SellerProfile
+from apps.sellers.models import SellerSubscription, SellerProfile, Shop
 
 from apps.core.factories import (
     CategoryFactory,
@@ -34,6 +34,7 @@ from apps.payments.models import PaymentSettings
 
 from .models import SettingChangeRequest, StoreSettings
 from .dashboard import dashboard_callback
+from .saas_metrics import first_order_delay_stats
 from .services import approve_setting_change, process_new_request, reject_setting_change
 
 User = get_user_model()
@@ -398,7 +399,7 @@ class SeedE2ECommandTests(TestCase):
 
 
 class ReportsAdminTests(TestCase):
-    """Les rapports admin ne couvrent que le SaaS ANIF Seller."""
+    """Les rapports admin ne couvrent que le SaaS vendeurs."""
 
     def setUp(self):
         self.superuser = SuperUserFactory(username="reports-admin")
@@ -436,7 +437,7 @@ class ReportsAdminTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
         body = response.content.decode()
-        self.assertIn("Rapport SaaS ANIF Seller", body)
+        self.assertIn("Rapport SaaS vendeurs", body)
         self.assertIn("CA abonnements", body)
         self.assertIn(
             "attachment; filename=rapports-saas-20200101-20300101.csv",
@@ -451,7 +452,7 @@ class ReportsAdminTests(TestCase):
 
 
 class DashboardStoreScopeTests(TestCase):
-    """Le dashboard admin ne concerne que le SaaS ANIF Seller (boutiques vendeur)."""
+    """Le dashboard admin ne concerne que le SaaS vendeurs (boutiques vendeur)."""
 
     def setUp(self):
         self.superuser = SuperUserFactory(username="dashboard-admin")
@@ -510,6 +511,67 @@ class DashboardStoreScopeTests(TestCase):
         self.assertEqual(context["activation_vendors_total"], 2)
         self.assertEqual(context["activation_vendors_activated"], 1)
         self.assertEqual(context["activation_rate"], 50.0)
+
+    def test_first_order_delay_stats_use_mature_cohorts_and_ignore_cancelled_orders(self):
+        now = timezone.now()
+        fast_shop = ShopFactory(name="Boutique rapide", slug="boutique-rapide")
+        slow_shop = ShopFactory(name="Boutique lente", slug="boutique-lente")
+        no_order_shop = ShopFactory(name="Sans commande", slug="sans-commande")
+        recent_shop = ShopFactory(name="Boutique récente", slug="boutique-recente")
+        unpublished_shop = ShopFactory(
+            name="Boutique non publiée", slug="boutique-non-publiee", is_published=False
+        )
+
+        for shop, age in (
+            (fast_shop, 40),
+            (slow_shop, 40),
+            (no_order_shop, 40),
+            (recent_shop, 2),
+        ):
+            Shop.objects.filter(pk=shop.pk).update(published_at=now - timedelta(days=age))
+            shop.refresh_from_db()
+
+        products = {
+            shop: ProductFactory(
+                category=self.category, shop=shop, seller=shop.seller, is_active=True,
+                price_xof=1000,
+            )
+            for shop in (fast_shop, slow_shop, no_order_shop, recent_shop, unpublished_shop)
+        }
+        for shop, delay, status in (
+            (fast_shop, 5, Order.Status.RECEIVED),
+            (slow_shop, 20, Order.Status.DELIVERED),
+            (no_order_shop, 3, Order.Status.CANCELLED),
+            (recent_shop, 1, Order.Status.RECEIVED),
+        ):
+            order = OrderFactory(customer=UserFactory(), status=status, total_xof=1000)
+            OrderItemFactory(
+                order=order, product=products[shop], quantity=1, unit_price_xof=1000
+            )
+            Order.objects.filter(pk=order.pk).update(
+                created_at=shop.published_at + timedelta(days=delay)
+            )
+
+        stats = first_order_delay_stats(
+            Shop.objects.filter(pk__in=[shop.pk for shop in products]),
+            now,
+        )
+
+        self.assertEqual(stats["median_days"], 5.0)
+        self.assertEqual(stats["with_first_order_count"], 3)
+        self.assertEqual(stats["within_7_days_rate"], 33.3)
+        self.assertEqual(stats["within_7_days_count"], 1)
+        self.assertEqual(stats["within_7_days_eligible"], 3)
+        self.assertEqual(stats["within_30_days_rate"], 66.7)
+        self.assertEqual(stats["within_30_days_count"], 2)
+        self.assertEqual(stats["within_30_days_eligible"], 3)
+
+    def test_admin_dashboard_renders_first_order_delay_metrics(self):
+        response = self.client.get("/admin/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Délai avant première commande")
+        self.assertContains(response, "Médiane sur")
 
     def test_dashboard_mrr_arpu_and_churn(self):
         now = timezone.now()

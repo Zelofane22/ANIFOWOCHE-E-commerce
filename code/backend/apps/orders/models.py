@@ -45,6 +45,8 @@ class Order(models.Model):
     coupon_code = models.CharField(max_length=30, blank=True, default="")
     discount_xof = models.PositiveIntegerField(default=0)
     total_xof = models.PositiveIntegerField(default=0)
+    prepared_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancellation_reason = models.CharField(max_length=500, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -56,6 +58,35 @@ class Order(models.Model):
     def __str__(self):
         # Représentation lisible : numéro de commande et nom du client.
         return f"Commande #{self.pk} — {self.full_name}"
+
+    STATUS_TIMESTAMP_FIELDS = {
+        Status.PREPARED: "prepared_at",
+        Status.DELIVERED: "delivered_at",
+    }
+
+    @classmethod
+    def from_db(cls, *args, **kwargs):
+        # Mémorise le statut chargé pour détecter les transitions au save().
+        instance = super().from_db(*args, **kwargs)
+        instance._loaded_status = instance.__dict__.get("status")
+        return instance
+
+    def save(self, *args, **kwargs):
+        # Horodate le passage en « Préparée » / « Livrée » (historique de la commande).
+        stamp_field = self.STATUS_TIMESTAMP_FIELDS.get(self.status)
+        if (
+            stamp_field
+            and self.status != getattr(self, "_loaded_status", None)
+            and getattr(self, stamp_field) is None
+        ):
+            from django.utils import timezone
+
+            setattr(self, stamp_field, timezone.now())
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, stamp_field}
+        super().save(*args, **kwargs)
+        self._loaded_status = self.status
 
     @property
     def reference(self):
@@ -131,7 +162,7 @@ class AbandonedCart(models.Model):
 
     Le panier est rattaché à une adresse email (et optionnellement au compte
     client s'il est authentifié) et à une boutique pour isoler les paniers
-    ANIF Seller par boutique. Le token permet de restaurer le panier sans
+    vendeur par boutique. Le token permet de restaurer le panier sans
     exposer d'email ni de données personnelles dans l'URL.
     """
 
@@ -154,7 +185,7 @@ class AbandonedCart(models.Model):
         related_name="abandoned_carts",
         null=True,
         blank=True,
-        help_text="Boutique concernée (isole les paniers ANIF Seller par boutique).",
+        help_text="Boutique concernée (isole les paniers vendeur par boutique).",
     )
     items = models.JSONField(
         default=list,

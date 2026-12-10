@@ -15,6 +15,7 @@ dist/
 
 # Env
 .env
+.env.prod
 
 # Editor / OS
 .vscode/
@@ -32,3 +33,5 @@ docs/amelioration_continue
 *.dump
 *.gpg
 .sonar-token
+
+docs/amelioration_continue

@@ -1,6 +1,6 @@
 {
-  "name": "ANIF Seller",
-  "short_name": "ANIF Seller",
+  "name": "Espace vendeur ANIFOWOCHE",
+  "short_name": "Espace vendeur",
   "description": "Votre vitrine vendeur ANIFOWOCHE : catalogue, commandes et partage WhatsApp en un lien.",
   "lang": "fr",
   "start_url": "/",

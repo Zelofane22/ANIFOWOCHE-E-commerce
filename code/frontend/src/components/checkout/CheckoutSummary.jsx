@@ -36,6 +36,11 @@ function ItemRow({ item }) {
         )}
       </div>
       <span className="shrink-0 text-sm font-semibold text-ink">
+        {item.original_price_xof > item.price_xof && (
+          <span className="mr-1 text-xs font-normal text-muted line-through">
+            {formatXof(item.original_price_xof * item.quantity)}
+          </span>
+        )}
         {formatXof(item.price_xof * item.quantity)}
       </span>
     </div>
@@ -68,7 +73,10 @@ export default function CheckoutSummary({
     setCouponError(null);
     setValidatingCoupon(true);
     try {
-      const result = await validateCoupon(code);
+      const result = await validateCoupon(
+        code,
+        items.map((item) => item.id)
+      );
       setAppliedCoupon(result);
     } catch (err) {
       setAppliedCoupon(null);

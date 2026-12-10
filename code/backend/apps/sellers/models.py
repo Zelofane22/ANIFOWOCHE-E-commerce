@@ -1,7 +1,11 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
+
+# Nombre maximum de boutiques officielles (ANIFOWOCHE + une seconde boutique).
+MAX_OFFICIAL_SHOPS = 2
 
 
 def shop_avatar_upload_to(instance, filename):
@@ -32,6 +36,14 @@ class SellerProfile(models.Model):
         # Représentation lisible : le nom affiché du vendeur.
         return self.display_name
 
+    def save(self, *args, **kwargs):
+        # Une boutique officielle ne rétrograde jamais : le plan reste BUSINESS,
+        # quel que soit le chemin de code (admin, expiration, script).
+        if self.pk and self.plan != self.Plan.BUSINESS:
+            if Shop.objects.filter(seller_id=self.pk, is_official=True).exists():
+                self.plan = self.Plan.BUSINESS
+        super().save(*args, **kwargs)
+
 
 class Shop(models.Model):
     """Boutique publique d'un vendeur, accessible via son slug."""
@@ -43,6 +55,7 @@ class Shop(models.Model):
     description = models.TextField(blank=True)
     delivery_zones = models.ManyToManyField("delivery.DeliveryZone", blank=True, related_name="shops")
     is_published = models.BooleanField(default=True)
+    published_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_official = models.BooleanField(default=False, help_text="Boutique officielle anifowoche.com : aucune limite de plan. Plusieurs boutiques peuvent être officielles.")
     visible_on_main_store = models.BooleanField(
         default=True,
@@ -66,16 +79,42 @@ class Shop(models.Model):
         # hébergée sur le domaine principal anifowoche.com).
         return f"/sellers/{self.slug}"
 
+    def _assert_official_quota(self):
+        """Refuse une troisième boutique officielle (deux maximum)."""
+        others = Shop.objects.filter(is_official=True)
+        if self.pk:
+            others = others.exclude(pk=self.pk)
+        if others.count() >= MAX_OFFICIAL_SHOPS:
+            raise ValidationError(
+                {"is_official": "Seules deux boutiques peuvent être officielles."}
+            )
+
+    def clean(self):
+        super().clean()
+        if self.is_official:
+            self._assert_official_quota()
+
     def save(self, *args, **kwargs):
+        if self.is_published and self.published_at is None:
+            self.published_at = timezone.now()
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "published_at"}
         # Génère automatiquement un slug unique à partir du nom si absent.
         if not self.slug:
             self.slug = self._build_unique_slug(self.name)
-        # Plusieurs boutiques peuvent être officielles ; chacune voit son
-        # vendeur promu BUSINESS (les limites restent exemptées via limits.py).
+        # Une boutique officielle voit son vendeur promu BUSINESS (limites
+        # exemptées via limits.py) ; deux boutiques officielles maximum.
         if self.is_official:
+            self._assert_official_quota()
             SellerProfile.objects.filter(pk=self.seller_id).exclude(
                 plan=SellerProfile.Plan.BUSINESS
             ).update(plan=SellerProfile.Plan.BUSINESS)
+            if self.seller_id:
+                # Aligne l'instance en mémoire : la règle de visibilité qui suit
+                # (is_free) doit voir le plan BUSINESS, y compris pour une
+                # boutique tout juste créée depuis le backoffice admin.
+                self.seller.plan = SellerProfile.Plan.BUSINESS
         # Hygiène des données : une boutique FREE tierce ne peut pas figurer sur
         # le catalogue principal (la règle est aussi appliquée côté requêtes).
         from apps.sellers.limits import is_free  # Import local : évite le cycle au chargement.
@@ -97,7 +136,7 @@ class Shop(models.Model):
 
 
 class SellerSubscription(models.Model):
-    """Abonnement payant d'un vendeur ANIF Seller (mirroring apps.payments.Payment)."""
+    """Abonnement payant d'un vendeur (mirroring apps.payments.Payment)."""
 
     class Provider(models.TextChoices):
         FEDAPAY = "fedapay", "FedaPay"

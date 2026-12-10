@@ -98,6 +98,11 @@ def sync_abandoned_cart(*, email, items, customer=None, request=None):
         return None
     if not isinstance(items, list) or not items:
         return None
+    # Minimisation : aucun panier conservé pour un email opposé aux relances.
+    from apps.notifications.optout import is_opted_out
+
+    if is_opted_out(email):
+        return None
 
     products_by_slug = _resolve_products(items)
     snapshot = []

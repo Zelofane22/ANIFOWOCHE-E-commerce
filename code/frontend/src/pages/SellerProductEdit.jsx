@@ -4,7 +4,7 @@ import { fetchCategoryTree } from "../api/products.js";
 import { getSellerProducts, getSellerProfile } from "../api/seller.js";
 import { PackageIcon } from "../components/icons.jsx";
 import SellerShell from "../components/seller/SellerShell.jsx";
-import ProductFormMobile from "../components/seller/ProductFormMobile.jsx";
+import ProductFormScreen from "../components/seller/ProductFormScreen.jsx";
 import { useAuth } from "../context/useAuth.js";
 
 export default function SellerProductEdit() {
@@ -49,7 +49,7 @@ export default function SellerProductEdit() {
 
   if (!product) {
     return (
-      <SellerShell seller={seller} pendingCount={0}>
+      <SellerShell seller={seller}>
         <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
           <div className="w-16 h-16 rounded-2xl bg-[#F3F4F6] flex items-center justify-center mx-auto">
             <PackageIcon size={28} className="text-[#9CA3AF]" />
@@ -70,7 +70,7 @@ export default function SellerProductEdit() {
   }
 
   return (
-    <ProductFormMobile
+    <ProductFormScreen
       seller={seller}
       categoryTree={categoryTree}
       product={product}

@@ -3,7 +3,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from unfold.admin import ModelAdmin
 
-from .models import Notification, NotificationSettings, SellerNotification
+from .models import EmailOptOut, Notification, NotificationSettings, SellerNotification
 from .services import NotificationDeliveryError, resend_notification
 
 
@@ -61,3 +61,14 @@ class SellerNotificationAdmin(ModelAdmin):
     search_fields = ["title", "message", "seller__display_name"]
     readonly_fields = ["read_at"]
     ordering = ["-created_at"]
+
+
+@admin.register(EmailOptOut)
+class EmailOptOutAdmin(ModelAdmin):
+    """Oppositions aux relances commerciales (Code du numérique, art. 333) :
+    une adresse ajoutée ici ne reçoit plus de relance panier abandonné."""
+
+    list_display = ["email", "source", "created_at"]
+    list_filter = ["source"]
+    search_fields = ["email"]
+    readonly_fields = ["created_at"]

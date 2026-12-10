@@ -13,12 +13,13 @@
 | Base de données | PostgreSQL | v18+ | Stockage persistant |
 | Authentification | JWT (djangorestframework-simplejwt) | — | Sessions client sécurisées |
 | Paiement | FedaPay API / KkiaPay API | — | MTN Money, Moov, Visa/MC |
-| Monitoring | Sentry (`sentry-sdk[django]` + `@sentry/react`) | — | Erreurs & performance backend/frontend (actif seulement si DSN fourni) |
+| Monitoring | Sentry (`sentry-sdk` + `@sentry/react`) | — | Erreurs & performance backend/frontend (actif seulement si DSN fourni) |
 | Runtime backend | Python | 3.13+ | Exécution Django |
 | Runtime frontend | Node.js | 24+ (LTS) | Build/CI frontend |
-| Hébergement backend | Render | Blueprint + PostgreSQL | API Django + PostgreSQL |
+| Hébergement backend (prod) | VPS Hostinger + Dokploy | Docker + PostgreSQL | API Django + PostgreSQL de production (`api.anifowoche.com`) |
+| Hébergement backend (dev) | Render | Blueprint + PostgreSQL | API Django + PostgreSQL de développement |
 | Hébergement frontend | Vercel | Hobby tier | Build React/Vite |
-| Hébergement prod. | Hostinger (phase 2) | ~3,99 €/mois | Migration après validation |
+| Médias | Cloudinary | — | Dossier `Prod-anifowoche/` (prod) · `dev-anifowoche/` (dev) via `CLOUDINARY_FOLDER` |
 
 > Versions vérifiées sur PyPI/npm début juillet 2026. Python 3.12 et Node 20 sont en fin de support (EOL) — 3.13/24 LTS évitent une migration de rattrapage en urgence.
 
@@ -28,18 +29,19 @@ L'application suit une architecture découplée : le frontend React communique e
 
 - **Frontend (React)** : Pages Accueil, Catalogue, Produit, Panier, Commande, Compte · State management (Context API ou Zustand) · Axios pour les appels API
 - **Backend (Django)** : API `/products/` `/orders/` `/payments/` `/users/` `/delivery/` · ORM Django → PostgreSQL · Authentification JWT
-- **Externe** : FedaPay / KkiaPay (paiement) · Render (backend + PostgreSQL) · Vercel (frontend) · WhatsApp Business (notifications) · Sentry (monitoring erreurs/performance, un projet Django + un projet React)
+- **Externe** : FedaPay / KkiaPay (paiement) · VPS Hostinger/Dokploy (backend + PostgreSQL de prod) · Render (backend + PostgreSQL de dev) · Cloudinary (médias) · Vercel (frontend) · WhatsApp Business (notifications) · Sentry (monitoring erreurs/performance, un projet Django + un projet React)
 
-## Déploiement Render + Vercel (MVP)
+## Déploiement : Hostinger (prod) + Render (dev) + Vercel
 
 | Plateforme | Ce qu'elle héberge | Déclenchement |
 |-----------------|-------------------|---------------------|
-| Render | Backend Django (API REST) + PostgreSQL | Déploiement via Blueprint `render.yaml` connecté au repo GitHub |
+| VPS Hostinger (Dokploy) | **Production** : backend Django (API REST) + PostgreSQL | Build du Dockerfile depuis GitHub (branche `main`) — voir [deploiement-dokploy.md](../deploiement-dokploy.md) |
+| Render | **Développement** : backend Django (API REST) + PostgreSQL | Déploiement via Blueprint `render.yaml` connecté au repo GitHub |
 | Vercel | Frontend React (build Vite) | Déploiement auto sur push `main` (intégration GitHub native) |
 
 Détails complets du pipeline CI/CD et des variables d'environnement : [docs/ci-cd.md](ci-cd.md).
 
-> Le comportement de mise en veille concerne surtout le backend Render selon le tier choisi — à vérifier avant le lancement public. Vercel sert le frontend statique. La migration vers Hostinger ou un VPS reste prévue en phase 2 si le trafic ou le coût le justifie.
+> La migration de la production vers un VPS Hostinger (Dokploy) est effectuée. Render (tier gratuit, avec mise en veille) ne sert plus qu'à l'environnement de développement. Vercel sert le frontend statique.
 
 ## Outils de développement & communication
 

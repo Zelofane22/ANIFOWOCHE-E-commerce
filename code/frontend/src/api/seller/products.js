@@ -1,10 +1,11 @@
 import apiClient from "../axios.js";
+import { fetchAllPages } from "./paginate.js";
 
 /**
- * @returns {Promise<Paginated & {results: Product[]}>}
+ * Récupère TOUS les produits du vendeur (toutes les pages DRF).
+ * @returns {Promise<{count: number, results: Product[]}>}
  */
-export const getSellerProducts = () =>
-  apiClient.get("/seller/products/").then((res) => res.data);
+export const getSellerProducts = () => fetchAllPages("/seller/products/");
 
 /**
  * @returns {Promise<Product>}

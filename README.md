@@ -6,7 +6,7 @@
 
 | Statut | Durée MVP | Budget/mois | Zone cible |
 |--------|-----------|-------------|------------|
-| MVP terminé (Sprints 1-4) · Sprint 5 (E6+E7) et Sprint 6 (E8+E9) terminés — rôles admin, revue sécurité, relance des paiements échoués (US-34), sauvegardes BDD + monitoring Sentry (US-37) faits ; seul le paiement réel (US-32) attend de vraies clés FedaPay/KkiaPay ; WhatsApp (US-33) reporté (E15) · E11 partiel : US-42 (images optimisées + lazy loading) et US-43 (meta tags dynamiques, sitemap.xml, OG) terminées ; US-44 (Redis cache) Phase 2 · **ANIF Seller** (SAAS vitrine privée pour vendeurs, `seller.anifowoche.com`) lancé · Sprint 7 (E10 — qualité & tests) planifié | ~3 mois (4 sprints MVP) | 0 € (Render gratuit) | Cotonou, Bénin |
+| MVP terminé (Sprints 1-4) · Sprint 5 (E6+E7) et Sprint 6 (E8+E9) terminés — rôles admin, revue sécurité, paiement réel FedaPay mis en place et testé (US-32), relance des paiements échoués (US-34), sauvegardes BDD + monitoring Sentry (US-37) faits ; WhatsApp (US-33) reporté (E15) · E11 partiel : US-42 (images optimisées + lazy loading) et US-43 (meta tags dynamiques, sitemap.xml, OG) terminées ; US-44 (Redis cache) Phase 2 · **Espace vendeur** (SAAS vitrine privée pour vendeurs, sans nom de marque propre, `seller.anifowoche.com`) lancé · Sprint 7 (E10 — qualité & tests) planifié | ~3 mois (4 sprints MVP) | VPS Hostinger (prod) · Render gratuit (dev) | Cotonou, Bénin |
 
 ---
 
@@ -19,20 +19,33 @@
 | [docs/ANIFOWOCHE_boutique/backlog-v2.md](docs/ANIFOWOCHE_boutique/backlog-v2.md) | Backlog v2 (post-MVP) — épics & user stories E6-E15, vérifiées contre l'état réel du code |
 | [docs/ANIFOWOCHE_boutique/risques.md](docs/ANIFOWOCHE_boutique/risques.md) | Analyse des risques et mitigations |
 | [docs/ANIFOWOCHE_boutique/figma-make-prompt.md](docs/ANIFOWOCHE_boutique/figma-make-prompt.md) | Prompt Figma Make pour la maquette responsive |
-| [docs/ANIFOWOCHE_boutique/ANIF Seller/](docs/ANIFOWOCHE_boutique/ANIF%20Seller/README.md) | ANIF Seller — SAAS de vitrine privée pour vendeurs (cadrage, architecture, implementation, admin) |
-| [docs/dossier d'achitecture technique/stack-technique.md](docs/dossier%20d'achitecture%20technique/stack-technique.md) | Stack, architecture applicative, déploiement Render, outils |
+| [docs/ANIFOWOCHE_boutique/Espace vendeur/](docs/ANIFOWOCHE_boutique/Espace%20vendeur/README.md) | Espace vendeur — SAAS de vitrine privée pour vendeurs (cadrage, architecture, implementation, admin) |
+| [docs/dossier d'achitecture technique/stack-technique.md](docs/dossier%20d'achitecture%20technique/stack-technique.md) | Stack, architecture applicative, hébergement (prod Hostinger, dev Render), outils |
 | [docs/dossier d'achitecture technique/maquettes.md](docs/dossier%20d'achitecture%20technique/maquettes.md) | Wireframes texte des écrans MVP (catalogue, fiche produit, panier, commande) |
-| [docs/dossier d'achitecture technique/ci-cd.md](docs/dossier%20d'achitecture%20technique/ci-cd.md) | Structure CI/CD — GitHub Actions, déploiement Render (backend) & Vercel (frontend) |
+| [docs/dossier d'achitecture technique/ci-cd.md](docs/dossier%20d'achitecture%20technique/ci-cd.md) | Structure CI/CD — GitHub Actions, déploiement backend (prod VPS Hostinger/Dokploy, dev Render) & Vercel (frontend) |
 | [docs/dossier d'achitecture technique/sprints/planning.md](docs/dossier%20d'achitecture%20technique/sprints/planning.md) | Planning détaillé des 4 sprints MVP (terminé) |
 | [docs/dossier d'achitecture technique/sprints/planning-v2.md](docs/dossier%20d'achitecture%20technique/sprints/planning-v2.md) | Planning v2 (post-MVP) — sprints 5+ par priorité/dépendance, sans capacité horaire fixe |
 | [docs/dossier d'achitecture technique/sprints/sprint5-progress.md](docs/dossier%20d'achitecture%20technique/sprints/sprint5-progress.md) | Suivi des tâches Sprint 5 (terminé) |
-| [docs/dossier d'achitecture technique/sprints/sprint6-progress.md](docs/dossier%20d'achitecture%20technique/sprints/sprint6-progress.md) | Suivi des tâches Sprint 6 (terminé — seul US-32 attend de vraies clés FedaPay, US-33 reporté) |
+| [docs/dossier d'achitecture technique/sprints/sprint6-progress.md](docs/dossier%20d'achitecture%20technique/sprints/sprint6-progress.md) | Suivi des tâches Sprint 6 (terminé — US-32 paiement réel fait, US-33 reporté) |
 | [docs/dossier d'achitecture technique/security-review.md](docs/dossier%20d'achitecture%20technique/security-review.md) | Revue de sécurité Sprint 6 (US-38) — rate limiting, secrets, HTTPS, dépendances |
 | [docs/dossier d'achitecture technique/stratégies de testes/tests-e2e.md](docs/dossier%20d'achitecture%20technique/stratégies%20de%20testes/tests-e2e.md) | Plan des tests E2E Playwright (Sprint 7 / E10) |
 | [docs/dossier d'achitecture technique/sprints/retro-sprint.md](docs/dossier%20d'achitecture%20technique/sprints/retro-sprint.md) | Rétrospective Sprints 2 & 3 |
 | [docs/dossier d'achitecture technique/docker.md](docs/dossier%20d'achitecture%20technique/docker.md) | Lancer le projet en local avec Docker |
-| [docs/dossier d'achitecture technique/render.md](docs/dossier%20d'achitecture%20technique/render.md) | Déploiement backend sur Render — Blueprint, variables d'environnement, superadmin par défaut |
+| [docs/dossier d'achitecture technique/render.md](docs/dossier%20d'achitecture%20technique/render.md) | Backend de **dev** sur Render — Blueprint, variables d'environnement, superadmin par défaut |
 | [docs/dossier d'achitecture technique/backups.md](docs/dossier%20d'achitecture%20technique/backups.md) | Sauvegardes PostgreSQL (US-37) — workflow GitHub Actions chiffré, restauration, option Render payant |
+
+---
+
+## 🌍 Environnements & hébergement
+
+| Environnement | Backend (Django + PostgreSQL) | Frontend | Médias Cloudinary |
+|---------------|-------------------------------|----------|-------------------|
+| **Production** | VPS Hostinger géré par Dokploy (`api.anifowoche.com`, `PRODUCTION=true`) — voir [docs/deploiement-dokploy.md](docs/deploiement-dokploy.md) | Vercel | dossier `Prod-anifowoche/` (`CLOUDINARY_FOLDER=Prod-anifowoche`) |
+| **Développement (déployé)** | Render (Blueprint [render.yaml](render.yaml)) — voir [render.md](docs/dossier%20d'achitecture%20technique/render.md) | Vercel | dossier `dev-anifowoche/` (valeur par défaut de `CLOUDINARY_FOLDER`) |
+| **Local** | Docker Compose (`code/docker-compose.yml`) | Docker Compose (Vite) | lecture seule : les uploads restent sur le disque local |
+
+`CLOUDINARY_FOLDER` sépare les médias des deux environnements : les nouveaux uploads sont rangés sous
+`<CLOUDINARY_FOLDER>/media/...`. Les médias historiques (`media/...`, antérieurs à cette séparation) restent servis à leur emplacement d'origine.
 
 ---
 
@@ -52,7 +65,7 @@ anifowoche/
 │   │       ├── pages/        # Home, Catalogue, Product, Cart, Checkout, OrderConfirmation,
 │   │       │                 # PublicOrder, ShopRedirect, PublicShop · Espace client :
 │   │       │                 # Account, Orders, OrderDetail, Addresses, Wishlist ·
-│   │       │                 # ANIF Seller : SellerAuth, SellerLanding, SellerDashboard,
+│   │       │                 # Espace vendeur : SellerAuth, SellerLanding, SellerDashboard,
 │   │       │                 # SellerProducts, SellerProductDetail, SellerOrders,
 │   │       │                 # SellerOrderDetail, SellerSettings
 │   │       └── api/          # Fonctions Axios par domaine (products, orders, payments,
@@ -72,13 +85,13 @@ anifowoche/
 │   │       ├── promotions/   # Promotions actives + validation coupons
 │   │       ├── returns/      # Demandes de retour client
 │   │       ├── wishlist/     # Liste de souhaits persistée
-│   │       ├── sellers/      # ANIF Seller — profils vendeurs, boutiques publiques, commandes vendeur
+│   │       ├── sellers/      # Espace vendeur — profils vendeurs, boutiques publiques, commandes vendeur
 │   │       ├── analytics/    # Statistiques et rapports admin (scopées boutique ets-anifowoche)
 │   │       ├── appearance/   # Configuration du site (site-config) et personnalisation
 │   │       └── core/         # Middleware, signaux, management commands, dashboard admin (core.dashboard)
 │   └── docker-compose.yml
 ├── .github/                 # Templates issues, workflows CI/CD + sauvegarde BDD (db-backup.yml)
-├── docs/                    # ANIFOWOCHE_boutique/ · dossier d'architecture technique/ · ANIF Seller/
+├── docs/                    # ANIFOWOCHE_boutique/ · dossier d'architecture technique/ · Espace vendeur/
 └── README.md
 ```
 
@@ -101,7 +114,7 @@ Toutes les routes sont préfixées par `/api/`. Détails complets des variables 
 | Retours | `POST /returns/` (demande sur une commande possédée) · `GET /returns/` | Utilisateur connecté (scope à ses propres commandes) · staff voit tout |
 | Wishlist | `GET /wishlist/`, `POST /wishlist/`, `DELETE /wishlist/{product_id}/` | Utilisateur connecté |
 | Boutique publique | `GET /public/shops/{slug}/` · `GET /public/shops/{shop_slug}/products/{slug}/` | Public |
-| Vendeur (ANIF Seller) | `POST /seller/register/` · `GET/PATCH /seller/profile/` · `GET /seller/dashboard/` · `GET/POST /seller/products/`, `GET/PATCH/DELETE /seller/products/{slug}/` (+ images, option-groups, options) · `GET /seller/orders/`, `PATCH /seller/orders/{id}/`, relance/confirmation de paiement · `GET /seller/shop/slug-availability/` | Vendeur authentifié |
+| Vendeur (espace vendeur) | `POST /seller/register/` · `GET/PATCH /seller/profile/` · `GET /seller/dashboard/` · `GET/POST /seller/products/`, `GET/PATCH/DELETE /seller/products/{slug}/` (+ images, option-groups, options) · `GET /seller/orders/`, `PATCH /seller/orders/{id}/`, relance/confirmation de paiement · `GET /seller/shop/slug-availability/` | Vendeur authentifié |
 | Analytics | `POST /analytics/pageview/` (tracking de pages vues) | Public (collecte anonyme) |
 | Notifications | `GET/PATCH /notifications/settings/` (préférence de canal par commande) | Utilisateur connecté |
 | Site config | `GET /site-config/` (config de la boutique pilotée par l'admin) | Public |
@@ -109,7 +122,7 @@ Toutes les routes sont préfixées par `/api/`. Détails complets des variables 
 | Notifications automatiques | déclenchées à la création de compte, commande reçue, facture, livraison — email (Resend) selon la préférence du client, plus email au vendeur à chaque nouvelle commande | — |
 
 Dashboard admin frontend : route `/admin` (visible et accessible seulement aux comptes `is_staff`).
-Dashboard vendeur : routes `/seller/*` (ANIF Seller), vitrine publique sur `seller.anifowoche.com/<slug>` avec CTA WhatsApp.
+Dashboard vendeur : routes `/seller/*` (espace vendeur), vitrine publique sur `seller.anifowoche.com/<slug>` avec CTA WhatsApp.
 
 Superadmin créé automatiquement au déploiement (voir [docs/dossier d'achitecture technique/render.md](docs/dossier%20d'achitecture%20technique/render.md)) : identifiants par
 défaut `anifowoche` / `Anifowoche123!` — changement de mot de passe forcé à la première connexion.
@@ -122,13 +135,14 @@ Suite de tests Django avec `pytest` (300+ tests, appels externes FedaPay/WhatsAp
 docker compose -f code/docker-compose.yml exec backend pytest --cov=apps --cov-report=term-missing
 ```
 
-## 🧑‍💻 ANIF Seller
+## 🧑‍💻 Espace vendeur
 
 SAAS de vitrine privée pour vendeurs, hébergé sous le sous-domaine `seller.anifowoche.com` :
 dashboard de gestion (produits, commandes, paramètres) sur `anifowoche.com/seller/*`, vitrine publique
-par vendeur avec CTA WhatsApp comme unique moyen de contact. Voir [docs/ANIFOWOCHE_boutique/ANIF Seller/](docs/ANIFOWOCHE_boutique/ANIF%20Seller/README.md).
+par vendeur avec CTA WhatsApp comme unique moyen de contact. Le service n'a pas de nom de marque propre : il est présenté comme « Espace vendeur ».
+Voir [docs/ANIFOWOCHE_boutique/Espace vendeur/](docs/ANIFOWOCHE_boutique/Espace%20vendeur/README.md).
 
 
 ---
 
-*Document mis à jour le 10 août 2026 — ANIFOWOCHE E-Commerce · Confidentiel*
+*Document mis à jour le 6 décembre 2026 — ANIFOWOCHE E-Commerce · Confidentiel*

@@ -18,6 +18,7 @@ import Seo from "../components/Seo.jsx";
 import StatCard from "../components/account/StatCard.jsx";
 import OrderRow from "../components/account/OrderRow.jsx";
 import AuthFormField from "../components/account/AuthFormField.jsx";
+import LegalConsentFields from "../components/legal/LegalConsentFields.jsx";
 import LoadingState from "../components/common/LoadingState.jsx";
 import ErrorState from "../components/common/ErrorState.jsx";
 
@@ -28,6 +29,8 @@ const emptyRegisterForm = {
   password2: "",
   phone: "",
   notification_channel: "email",
+  accept_terms: false,
+  marketing_opt_out: false,
 };
 const emptyLoginForm = { username: "", password: "" };
 const emptyResetForm = { password: "", password2: "" };
@@ -509,6 +512,14 @@ export default function Account() {
               required
               value={registerForm.password2}
               onChange={(e) => setRegisterForm({ ...registerForm, password2: e.target.value })}
+            />
+            <LegalConsentFields
+              acceptTerms={registerForm.accept_terms}
+              onAcceptTermsChange={(checked) => setRegisterForm({ ...registerForm, accept_terms: checked })}
+              marketingOptOut={registerForm.marketing_opt_out}
+              onMarketingOptOutChange={(checked) =>
+                setRegisterForm({ ...registerForm, marketing_opt_out: checked })
+              }
             />
             <button
               type="submit"

@@ -1,3 +1,4 @@
+# Blueprint Render — environnement de DÉVELOPPEMENT (la production tourne sur le VPS Hostinger via Dokploy, voir docs/deploiement-dokploy.md).
 databases:
   - name: anifowoche-db-v2
     plan: free
@@ -51,6 +52,8 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: CLOUDINARY_FOLDER
+        value: dev-anifowoche
       - key: WHATSAPP_API_BASE_URL
         value: https://graph.facebook.com/v20.0
       - key: WHATSAPP_PHONE_NUMBER_ID

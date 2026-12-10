@@ -86,3 +86,24 @@ class Profile(models.Model):
     def __str__(self):
         # Représentation lisible : utilisateur associé au profil.
         return f"Profil de {self.user}"
+
+
+class LegalAcceptance(models.Model):
+    """Preuve de l'acceptation des documents légaux (CGU + politique de
+    confidentialité) à l'inscription : le responsable du traitement doit
+    pouvoir démontrer l'information et le consentement de la personne
+    (Code du numérique, art. 390 et 415). La version correspond à la date de
+    mise à jour affichée sur les pages légales (settings.LEGAL_TERMS_VERSION)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="legal_acceptances")
+    version = models.CharField(max_length=20)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-accepted_at"]
+        verbose_name = "Acceptation des CGU"
+        verbose_name_plural = "Acceptations des CGU"
+
+    def __str__(self):
+        # Représentation lisible : utilisateur + version acceptée.
+        return f"{self.user} — CGU {self.version}"

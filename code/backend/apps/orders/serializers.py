@@ -7,7 +7,8 @@ from apps.products.models import Product, is_made_to_order_category
 from apps.delivery.models import DeliveryZone
 from apps.delivery.serializers import DeliveryZoneSerializer
 from apps.promotions.models import Coupon
-from apps.sellers.limits import orders_quota_reached
+from apps.promotions.services import active_discount_percent
+from apps.sellers.limits import has_feature, orders_quota_reached
 from apps.users.backends import validate_benin_phone
 
 from .models import Order, OrderItem
@@ -127,13 +128,15 @@ class OrderSerializer(serializers.ModelSerializer):
             "total_xof",
             "items",
             "payment_info",
+            "prepared_at",
+            "delivered_at",
             "cancelled_at",
             "cancellation_reason",
             "created_at",
             "updated_at",
             "requires_delivery",
         ]
-        read_only_fields = ["discount_xof", "total_xof", "cancelled_at", "cancellation_reason", "created_at", "updated_at"]
+        read_only_fields = ["discount_xof", "total_xof", "prepared_at", "delivered_at", "cancelled_at", "cancellation_reason", "created_at", "updated_at"]
 
     def get_payment_info(self, obj):
         # Renvoie le dernier paiement de la commande (None si aucun).
@@ -161,6 +164,21 @@ class OrderSerializer(serializers.ModelSerializer):
 
         # Si aucun item n'est en livraison, l'adresse n'est pas requise.
         items_data = attrs.get("items", [])
+        coupon_code = attrs.get("coupon_code", "").strip()
+        if coupon_code:
+            coupon = Coupon.objects.filter(code__iexact=coupon_code).first()
+            if coupon and coupon.seller_id:
+                if not has_feature(coupon.seller, "promotions"):
+                    raise serializers.ValidationError(
+                        {"coupon_code": "Ce code coupon n'est plus actif pour cette boutique."}
+                    )
+                if not any(
+                    item["product"].seller_id == coupon.seller_id
+                    for item in items_data
+                ):
+                    raise serializers.ValidationError(
+                        {"coupon_code": "Ce code ne s'applique à aucun produit de votre commande."}
+                    )
         has_delivery = any(item.get("delivery_method", "delivery") == "delivery" for item in items_data)
         if has_delivery and not attrs.get("address"):
             raise serializers.ValidationError({"address": "L'adresse de livraison est requise pour les articles en livraison."})
@@ -186,6 +204,15 @@ class OrderSerializer(serializers.ModelSerializer):
         items_data = validated_data.pop("items")
         coupon_code = validated_data.pop("coupon_code", "") or ""
         delivery_zone = validated_data.pop("delivery_zone", None)
+        coupon = Coupon.objects.filter(code__iexact=coupon_code).first() if coupon_code else None
+        if coupon_code and (not coupon or not coupon.is_valid()):
+            raise serializers.ValidationError(
+                {"coupon_code": "Code coupon invalide ou expiré."}
+            )
+        if coupon and coupon.seller_id and not has_feature(coupon.seller, "promotions"):
+            raise serializers.ValidationError(
+                {"coupon_code": "Ce code coupon n'est plus actif pour cette boutique."}
+            )
         # Rattachement au client s'il est authentifié.
         request = self.context.get("request")
         customer = request.user if request and request.user.is_authenticated else None
@@ -194,6 +221,8 @@ class OrderSerializer(serializers.ModelSerializer):
 
         # Création des lignes, calcul du total et mise à jour des stocks.
         total = 0
+        promotion_discount = 0
+        coupon_subtotal = 0
         for item_data in items_data:
             product = item_data["product"]
             quantity = item_data["quantity"]
@@ -203,18 +232,28 @@ class OrderSerializer(serializers.ModelSerializer):
             selected_options = item_data.get("selected_options", [])
             delivery_method = item_data.get("delivery_method", "delivery")
             options_total = sum(opt.get("price_xof", 0) for opt in selected_options)
+            discount_percent = active_discount_percent(product)
+            discounted_unit_price = (
+                round(unit_price * (100 - discount_percent) / 100)
+                if discount_percent
+                else unit_price
+            )
+            line_total = quantity * (discounted_unit_price + options_total)
+            promotion_discount += quantity * (unit_price - discounted_unit_price)
+            if coupon is None or coupon.seller_id is None or product.seller_id == coupon.seller_id:
+                coupon_subtotal += line_total
             # Création de la ligne de commande.
             OrderItem.objects.create(
                 order=order,
                 product=product,
                 quantity=quantity,
-                unit_price_xof=unit_price,
+                unit_price_xof=discounted_unit_price,
                 color_name=color_name,
                 color_hex=color_hex,
                 selected_options=selected_options,
                 delivery_method=delivery_method,
             )
-            total += quantity * (unit_price + options_total)
+            total += line_total
 
             # Pas de suivi de stock pour les produits fabriqués à la commande.
             if not product.made_to_order:
@@ -234,15 +273,14 @@ class OrderSerializer(serializers.ModelSerializer):
 
         # Application de la remise coupon si un code valide a été fourni.
         discount = 0
-        coupon = Coupon.objects.filter(code__iexact=coupon_code).first() if coupon_code else None
         if coupon:
-            discount = round(total * coupon.discount_percent / 100)
+            discount = round(coupon_subtotal * coupon.discount_percent / 100)
             order.coupon_code = coupon.code
             coupon.used_count += 1
             coupon.save(update_fields=["used_count"])
 
         # Enregistrement du total après remise.
-        order.discount_xof = discount
+        order.discount_xof = promotion_discount + discount
         order.total_xof = max(total - discount, 0)
         update_fields = ["total_xof", "discount_xof", "coupon_code"]
         if delivery_zone:

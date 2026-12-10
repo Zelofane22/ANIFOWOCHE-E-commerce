@@ -1,6 +1,35 @@
 from django.db import models
 
 
+class EmailOptOut(models.Model):
+    """Adresse email ayant exercé son droit d'opposition aux relances
+    commerciales (panier abandonné, offres) — Code du numérique, art. 333
+    et 440. Les emails transactionnels (commande, livraison, mot de passe)
+    restent envoyés : ils relèvent de l'exécution du contrat."""
+
+    class Source(models.TextChoices):
+        REGISTRATION = "registration", "Inscription"
+        UNSUBSCRIBE_LINK = "unsubscribe_link", "Lien de désinscription"
+        ADMIN = "admin", "Back-office"
+
+    email = models.EmailField(unique=True)
+    source = models.CharField(max_length=20, choices=Source.choices, default=Source.UNSUBSCRIBE_LINK)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Opposition aux relances email"
+        verbose_name_plural = "Oppositions aux relances email"
+
+    def __str__(self):
+        return self.email
+
+    def save(self, *args, **kwargs):
+        # Normalise l'email pour une comparaison insensible à la casse.
+        self.email = (self.email or "").strip().lower()
+        super().save(*args, **kwargs)
+
+
 class NotificationSettings(models.Model):
     """Réglages globaux des canaux de notification, modifiables par l'admin
     (US Sprint 6) — singleton (une seule ligne, toujours pk=1).

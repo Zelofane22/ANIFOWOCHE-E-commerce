@@ -5,6 +5,7 @@ from apps.products.views import (OptionGroupViewSet, OptionViewSet,
                                  ProductImageDetailView,
                                  ProductImageListCreateView,
                                  SellerProductViewSet)
+from apps.promotions.seller_views import SellerCouponViewSet, SellerPromotionViewSet
 from .views import (
     SellerAnalyticsActiveView,
     PublicShopListView,
@@ -12,6 +13,7 @@ from .views import (
     PublicShopView,
     SellerConfirmPaymentView,
     SellerDashboardView,
+    SellerSummaryView,
     SellerPaymentRelaunchView,
     SellerPlansView,
     SellerProfileView,
@@ -30,6 +32,8 @@ from .views import (
 router = DefaultRouter()
 router.register("seller/products", SellerProductViewSet, basename="seller-product")
 router.register("seller/orders", SellerOrderViewSet, basename="seller-order")
+router.register("seller/promotions", SellerPromotionViewSet, basename="seller-promotion")
+router.register("seller/coupons", SellerCouponViewSet, basename="seller-coupon")
 
 option_group_list = OptionGroupViewSet.as_view({"get": "list", "post": "create"})
 option_group_detail = OptionGroupViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"})
@@ -50,6 +54,7 @@ urlpatterns = [
     path("seller/shop/slug-availability/", ShopSlugAvailabilityView.as_view(), name="seller-shop-slug-availability"),
     path("seller/shop/avatar/", SellerShopAvatarView.as_view(), name="seller-shop-avatar"),
     path("seller/dashboard/", SellerDashboardView.as_view(), name="seller-dashboard"),
+    path("seller/summary/", SellerSummaryView.as_view(), name="seller-summary"),
     path("seller/subscription/quote/", SellerSubscriptionQuoteView.as_view(), name="seller-subscription-quote"),
     path("seller/reports/export/", SellerReportExportView.as_view(), name="seller-report-export"),
     path("seller/subscription/", SellerSubscriptionView.as_view(), name="seller-subscription"),

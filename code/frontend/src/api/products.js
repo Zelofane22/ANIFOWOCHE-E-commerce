@@ -38,7 +38,7 @@ export const fetchProductOptionGroups = (slug) =>
   apiClient.get(`/seller/products/${slug}/option-groups/`).then((res) => res.data);
 
 /**
- * @returns {Promise<{valid_items: Array<{id: number, slug: string, name: string, price_xof: number, unit: string, size: string, image: string|null, quantity: number, color_name: string, color_hex: string, selected_options: Array<{group_id: number, group_name: string, option_id: number, option_name: string, price_xof: number}>}>, invalid_slugs: string[]}>}
+ * @returns {Promise<{valid_items: Array<{id: number, seller_id: number|null, slug: string, name: string, price_xof: number, discounted_price_xof: number|null, discount_percent: number|null, unit: string, size: string, image: string|null, quantity: number, color_name: string, color_hex: string, selected_options: Array<{group_id: number, group_name: string, option_id: number, option_name: string, price_xof: number}>}>, invalid_slugs: string[]}>}
  */
 export const validateCart = (items) =>
   publicClient.post("/products/validate-cart/", { items }).then((res) => res.data);

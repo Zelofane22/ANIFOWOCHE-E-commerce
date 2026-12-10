@@ -7,38 +7,14 @@ class SiteTheme(models.Model):
     """Réglages d'apparence du site (CMS d'apparence, US-50/US-51) — singleton
     (une seule ligne, toujours pk=1).
 
-    Regroupe l'identité de la boutique (nom, logo) et la palette de couleurs de
-    la marque. Le frontend récupère ces valeurs via /api/site-config/ pour
-    habiller l'interface sans redéploiement."""
+    Regroupe l'identité de la boutique (nom, logo) et les arguments de
+    confiance. Le frontend récupère ces valeurs via /api/site-config/ sans
+    redéploiement. La palette de couleurs n'est volontairement PAS éditable
+    ici : elle vit dans le design system du frontend (index.css, @theme), afin
+    de garantir contraste et cohérence visuelle."""
 
     site_name = models.CharField(max_length=100, default="ANIFOWOCHE")
     logo = models.ImageField(upload_to="appearance/", blank=True, null=True)
-
-    color_brand = models.CharField(
-        max_length=7,
-        default="#c99f08",
-        help_text="Couleur principale de la marque, au format hex #rrggbb.",
-    )
-    color_brand_dark = models.CharField(
-        max_length=7,
-        default="#8b6604",
-        help_text="Variante foncée de la couleur de marque, au format hex #rrggbb.",
-    )
-    color_brand_medium = models.CharField(
-        max_length=7,
-        default="#a67c06",
-        help_text="Variante intermédiaire de la couleur de marque, au format hex #rrggbb.",
-    )
-    color_brand_light = models.CharField(
-        max_length=7,
-        default="#fef3c7",
-        help_text="Variante claire de la couleur de marque, au format hex #rrggbb.",
-    )
-    color_brand_pale = models.CharField(
-        max_length=7,
-        default="#fffaf0",
-        help_text="Variante très pâle de la couleur de marque, au format hex #rrggbb.",
-    )
 
     trust_arguments = models.JSONField(
         default=list,
@@ -77,13 +53,24 @@ class HomeSection(models.Model):
     """Section prédéfinie et pilotable de la page d'accueil (US-53).
 
     L'admin ne crée ni ne supprime de sections : il active/désactive et
-    ordonne les 3 sections prédéfinies. ensure_defaults() garantit leur
+    ordonne les sections prédéfinies. ensure_defaults() garantit leur
     présence."""
 
     class SectionType(models.TextChoices):
+        DEALS = "deals", "Bonnes affaires"
         TRUST = "trust", "Arguments de confiance"
         CATEGORIES = "categories", "Catégories"
         FEATURED = "featured", "Produits mis en avant"
+        NEW_ARRIVALS = "new_arrivals", "Nouveautés"
+
+    # Ordre par défaut d'une installation neuve.
+    DEFAULT_ORDER = [
+        SectionType.DEALS,
+        SectionType.TRUST,
+        SectionType.CATEGORIES,
+        SectionType.FEATURED,
+        SectionType.NEW_ARRIVALS,
+    ]
 
     section_type = models.CharField(max_length=20, choices=SectionType.choices, unique=True)
     is_enabled = models.BooleanField(default=True)
@@ -100,19 +87,34 @@ class HomeSection(models.Model):
 
     @classmethod
     def ensure_defaults(cls):
-        """Crée les 3 sections prédéfinies si elles sont absentes, dans l'ordre
-        trust, categories, featured (order 0..2)."""
-        defaults_order = [
-            cls.SectionType.TRUST,
-            cls.SectionType.CATEGORIES,
-            cls.SectionType.FEATURED,
-        ]
-        # Création idempotente de chaque section manquante avec son ordre par défaut.
-        for index, section_type in enumerate(defaults_order):
-            cls.objects.get_or_create(
+        """Crée les sections prédéfinies absentes. Une section manquante est
+        ajoutée à la fin (après la plus grande position existante), pour ne
+        pas bousculer l'ordre déjà choisi par l'admin."""
+        existing = dict(cls.objects.values_list("section_type", "order"))
+        next_order = max(existing.values(), default=-1) + 1
+        for index, section_type in enumerate(cls.DEFAULT_ORDER):
+            if section_type in existing:
+                continue
+            cls.objects.create(
                 section_type=section_type,
-                defaults={"order": index, "is_enabled": True},
+                order=index if not existing else next_order,
+                is_enabled=True,
             )
+            next_order += 1
+
+    @classmethod
+    def complete_snapshot(cls, sections):
+        """Complète un snapshot [{type, enabled, order}] avec les sections
+        prédéfinies qu'il ne contient pas (versions créées avant l'ajout d'un
+        nouveau type), placées à la fin et activées."""
+        sections = [dict(s) for s in (sections or []) if isinstance(s, dict)]
+        known = {s.get("type") for s in sections}
+        next_order = max((s.get("order", 0) for s in sections), default=-1) + 1
+        for section_type in cls.DEFAULT_ORDER:
+            if section_type.value not in known:
+                sections.append({"type": section_type.value, "enabled": True, "order": next_order})
+                next_order += 1
+        return sections
 
 
 class MenuItem(models.Model):
@@ -171,8 +173,8 @@ class AppearanceVersion(models.Model):
         default=Status.DRAFT,
     )
     # Snapshot JSON du SiteTheme : {site_name, logo (nom relatif ou null),
-    # trust_arguments, colors:{brand, brand_dark, brand_medium, brand_light,
-    # brand_pale}}.
+    # trust_arguments}. Les anciens snapshots peuvent contenir une clé
+    # "colors" (palette éditable, retirée) : elle est ignorée.
     theme = models.JSONField(default=dict)
     # Snapshot JSON des HomeSection : [{"type", "enabled", "order"}, ...].
     sections = models.JSONField(default=list)
@@ -204,13 +206,6 @@ class AppearanceVersion(models.Model):
             "site_name": theme.site_name,
             "logo": theme.logo.name if theme.logo else None,
             "trust_arguments": theme.trust_arguments,
-            "colors": {
-                "brand": theme.color_brand,
-                "brand_dark": theme.color_brand_dark,
-                "brand_medium": theme.color_brand_medium,
-                "brand_light": theme.color_brand_light,
-                "brand_pale": theme.color_brand_pale,
-            },
         }
 
     @staticmethod
@@ -236,12 +231,6 @@ class AppearanceVersion(models.Model):
         data = self.theme or {}
         theme.site_name = data.get("site_name", theme.site_name)
         theme.logo = data.get("logo") or None
-        colors = data.get("colors") or {}
-        theme.color_brand = colors.get("brand", theme.color_brand)
-        theme.color_brand_dark = colors.get("brand_dark", theme.color_brand_dark)
-        theme.color_brand_medium = colors.get("brand_medium", theme.color_brand_medium)
-        theme.color_brand_light = colors.get("brand_light", theme.color_brand_light)
-        theme.color_brand_pale = colors.get("brand_pale", theme.color_brand_pale)
         theme.trust_arguments = data.get("trust_arguments", theme.trust_arguments)
         theme.save()
 

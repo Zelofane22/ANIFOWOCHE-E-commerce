@@ -6,6 +6,7 @@ import { useCart } from "../context/useCart.js";
 import { useSiteConfig } from "../context/useSiteConfig.js";
 import { ADMIN_URL } from "../utils/adminUrl.js";
 import { ChevronDownIcon, MenuIcon, UserIcon } from "./icons.jsx";
+import useHideOnScroll from "../hooks/useHideOnScroll.js";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -13,12 +14,14 @@ export default function Navbar() {
   const [categories, setCategories] = useState([]);
   const { itemCount } = useCart();
   const { user } = useAuth();
+  const subnavHidden = useHideOnScroll();
   const { theme, menu_items = [] } = useSiteConfig();
   const navigate = useNavigate();
 
   // Logo et nom du site pilotables depuis la config, avec fallback en dur.
   const logoSrc = theme?.logo || "/anifowoche-logo.png";
   const siteName = theme?.site_name || "ANIFOWOCHE";
+  const sellerUrl = import.meta.env.DEV ? "/?seller=1" : `https://seller.${window.location.hostname.replace(/^www\./, '')}`;
 
   useEffect(() => {
     fetchCategories()
@@ -34,7 +37,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-charcoal text-white shadow-sm">
+    <header className="sticky top-[var(--trustbar-offset)] z-30 bg-charcoal text-white shadow-sm transition-[top] duration-300 ease-out motion-reduce:transition-none">
       <nav className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
         <div className="flex shrink-0 items-center gap-3">
           <button
@@ -128,10 +131,16 @@ export default function Navbar() {
         </div>
       </nav>
 
-      <div className="hidden bg-coal px-4 md:block">
+      {/* Ligne des catégories : se replie quand on descend (comme la barre de confiance). */}
+      <div
+        inert={subnavHidden}
+        className={`hidden overflow-hidden bg-coal px-4 transition-[height,opacity] duration-300 ease-out motion-reduce:transition-none md:block ${
+          subnavHidden ? "h-0 opacity-0" : "h-10 opacity-100"
+        }`}
+      >
         <div className="mx-auto flex h-10 max-w-7xl items-center gap-1 text-sm">
           <a
-            href="https://seller.anifowoche.com"
+            href={sellerUrl}
             className="flex items-center gap-1.5 rounded bg-brand px-4 py-1.5 font-semibold text-white transition hover:bg-brand-medium"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -159,12 +168,6 @@ export default function Navbar() {
                   >
                     <MenuIcon size={16} />
                     Toutes les catégories
-                  </Link>
-                  <Link
-                    to="/catalogue"
-                    className="rounded px-3 py-1.5 font-medium text-white transition hover:bg-white/10 hover:text-brand"
-                  >
-                    Catalogue
                   </Link>
                 </>
               )}
@@ -208,7 +211,7 @@ export default function Navbar() {
           </form>
           <div className="flex flex-col gap-1 text-sm font-medium">
             <a
-              href="https://seller.anifowoche.com"
+              href={sellerUrl}
               onClick={() => setMenuOpen(false)}
               className="flex items-center gap-2 border-b border-white/10 bg-brand px-3 py-3 font-bold text-white transition hover:bg-brand-medium"
             >
@@ -225,20 +228,6 @@ export default function Navbar() {
             >
               <UserIcon size={15} />
               {user ? `Mon compte (${user.username})` : "Mon compte"}
-            </Link>
-            <Link
-              to="/catalogue"
-              onClick={() => setMenuOpen(false)}
-              className="border-b border-white/10 py-3 text-white transition hover:text-brand"
-            >
-              Catalogue
-            </Link>
-            <Link
-              to="/catalogue"
-              onClick={() => setMenuOpen(false)}
-              className="border-b border-white/10 py-3 text-white transition hover:text-brand"
-            >
-              Catalogue
             </Link>
             {categories.map((category) => (
               <Link

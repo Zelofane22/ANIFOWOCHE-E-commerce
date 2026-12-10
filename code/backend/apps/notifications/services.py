@@ -425,7 +425,7 @@ def notify_subscription_expiring(subscription, days_left, canceled=False):
         cta_label = "Réactiver mon abonnement"
     else:
         message = (
-            f"Bonjour {seller.display_name}, votre abonnement ANIF Seller {plan_label} "
+            f"Bonjour {seller.display_name}, votre abonnement vendeur {plan_label} "
             f"expire dans {days_left} jour(s) (le {subscription.ends_at.strftime('%d/%m/%Y')}). "
             f"Renouvelez dès maintenant pour éviter toute coupure de votre boutique."
         )
@@ -476,7 +476,7 @@ def notify_subscription_downgraded(subscription):
         return None
     plan_label = subscription.get_plan_display()
     message = (
-        f"Bonjour {seller.display_name}, votre abonnement ANIF Seller {plan_label} a expiré le "
+        f"Bonjour {seller.display_name}, votre abonnement vendeur {plan_label} a expiré le "
         f"{subscription.ends_at.strftime('%d/%m/%Y')}. Votre boutique est repassée au plan Gratuit. "
         f"Reprenez un abonnement pour retrouver toutes vos fonctionnalités."
     )
@@ -670,6 +670,11 @@ def notify_abandoned_cart(cart):
         return False
     if not cart.email or not cart.items:
         return False
+    # Droit d'opposition aux relances (Code du numérique, art. 333 et 440).
+    from .optout import is_opted_out, unsubscribe_url
+
+    if is_opted_out(cart.email):
+        return False
 
     from apps.orders.services import estimated_total_xof  # Import local : évite le cycle notifications ↔ orders.
 
@@ -690,6 +695,8 @@ def notify_abandoned_cart(cart):
             "estimated_total": total,
             "cta_url": recover_url,
             "logo_url": f"{settings.FRONTEND_BASE_URL}/anifowoche-logo.png",
+            "unsubscribe_url": unsubscribe_url(cart.email),
+            "privacy_url": f"{settings.FRONTEND_BASE_URL.rstrip('/')}/confidentialite",
         },
     )
 

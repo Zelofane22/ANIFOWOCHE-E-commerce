@@ -12,9 +12,11 @@ from apps.delivery.serializers import DeliveryZoneSerializer
 from apps.notifications.services import notify_order_cancellation
 from apps.orders.models import Order
 from apps.users.backends import validate_benin_phone
+from apps.users.privacy import record_legal_acceptance, validate_accept_terms
 from apps.users.serializers import UserSerializer
 from apps.products.models import Product, ProductImage
 from apps.products.serializers import ProductSerializer
+from apps.promotions.services import active_discount_subquery
 
 from .limits import build_limits_payload
 from .models import SellerProfile, SellerSubscription, Shop
@@ -194,6 +196,9 @@ class SellerRegisterSerializer(serializers.Serializer):
     shop_name = serializers.CharField(max_length=150)
     shop_slug = serializers.SlugField(max_length=180, required=False, allow_blank=True)
     shop_description = serializers.CharField(required=False, allow_blank=True)
+    # Acceptation des CGU (dont les obligations vendeur sur les données clients)
+    # et de la politique de confidentialité ; preuve conservée.
+    accept_terms = serializers.BooleanField(write_only=True, validators=[validate_accept_terms])
 
     def validate_username(self, value):
         # Unicité du nom d'utilisateur (insensible à la casse).
@@ -233,8 +238,10 @@ class SellerRegisterSerializer(serializers.Serializer):
         shop_name = validated_data.pop("shop_name")
         shop_slug = validated_data.pop("shop_slug", "")
         shop_description = validated_data.pop("shop_description", "")
+        validated_data.pop("accept_terms")
         # Création atomique du compte, du profil vendeur et de la boutique.
         user = User.objects.create_user(**validated_data)
+        record_legal_acceptance(user)
         seller = SellerProfile.objects.create(user=user, display_name=display_name, phone=phone, city=city)
         Shop.objects.create(
             seller=seller,
@@ -285,6 +292,7 @@ class PublicShopSerializer(serializers.ModelSerializer):
                 is_active=True,
             )
             .select_related("category", "seller", "shop")
+            .annotate(discount_percent=active_discount_subquery())
             .prefetch_related(
                 Prefetch(
                     "images",

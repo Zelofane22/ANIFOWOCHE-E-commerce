@@ -245,7 +245,7 @@ describe("Checkout", () => {
     fireEvent.change(screen.getByPlaceholderText("Code coupon"), { target: { value: "PROMO10" } });
     fireEvent.click(screen.getByRole("button", { name: "Appliquer" }));
 
-    await waitFor(() => expect(validateCoupon).toHaveBeenCalledWith("PROMO10"));
+    await waitFor(() => expect(validateCoupon).toHaveBeenCalledWith("PROMO10", [1, 2]));
 
     fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }));
     await submitOrder();

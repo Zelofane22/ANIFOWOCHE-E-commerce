@@ -1,11 +1,14 @@
+from datetime import timedelta
 from unittest import mock
 
 import requests
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from io import BytesIO
 from PIL import Image
 from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.core.factories import (
@@ -23,7 +26,7 @@ from apps.orders.models import Order, OrderItem
 from apps.products.models import Category, Product
 
 from .limits import required_plan_for
-from .models import SellerProfile, Shop
+from .models import SellerProfile, SellerSubscription, Shop
 
 User = get_user_model()
 
@@ -35,6 +38,7 @@ class SellerApiTests(APITestCase):
             "email": "vendeuse@example.com",
             "password": "StrongPass123!",
             "password2": "StrongPass123!",
+            "accept_terms": True,
             "display_name": "Afi Boutique",
             "phone": "+2290190000000",
             "city": "Cotonou",
@@ -64,6 +68,7 @@ class SellerApiTests(APITestCase):
                 "username": "vendeuse",
                 "password": "StrongPass123!",
                 "password2": "StrongPass123!",
+                "accept_terms": True,
                 "display_name": "Afi Boutique",
                 "phone": "+2290191000000",
                 "shop_name": "Afi Wax",
@@ -160,9 +165,21 @@ class SellerApiTests(APITestCase):
         self.assertEqual(free.status_code, 200)
         self.assertTrue(free.data["available"])
 
+    def test_shop_slug_availability_is_public_for_registration(self):
+        # Utilisé pendant l'inscription vendeur, donc accessible sans compte.
+        other_user = UserFactory(username="autre")
+        other_seller = SellerProfileFactory(user=other_user, display_name="Autre", phone="+2290191000000")
+        ShopFactory(seller=other_seller, name="Mode Elite", whatsapp_phone="+2290191000000")
         self.client.force_authenticate(user=None)
-        anonymous = self.client.get("/api/seller/shop/slug-availability/", {"slug": "afi-wax"})
-        self.assertEqual(anonymous.status_code, 401)
+
+        taken = self.client.get("/api/seller/shop/slug-availability/", {"slug": "Mode Élite"})
+        self.assertEqual(taken.status_code, 200)
+        self.assertEqual(taken.data["slug"], "mode-elite")
+        self.assertFalse(taken.data["available"])
+
+        free = self.client.get("/api/seller/shop/slug-availability/", {"slug": "nouvelle-boutique"})
+        self.assertEqual(free.status_code, 200)
+        self.assertTrue(free.data["available"])
 
     def test_public_shop_is_available_by_slug(self):
         user = UserFactory(username="vendeuse")
@@ -342,6 +359,7 @@ class SellerApiTests(APITestCase):
         self.assertEqual(response.data["status"], "prepared")
         order.refresh_from_db()
         self.assertEqual(order.status, Order.Status.PREPARED)
+        self.assertIsNotNone(order.prepared_at)
 
     @mock.patch("apps.notifications.services.requests.post", side_effect=requests.exceptions.ConnectionError)
     def test_seller_can_cancel_received_order(self, mock_post):
@@ -515,53 +533,133 @@ class SellerAdminTests(TestCase):
         response = self.client.get("/admin/sellers/shop/")
         self.assertEqual(response.status_code, 200)
 
-    def test_shop_add_form_readonly(self):
-        # Lecture seule : le bouton « Ajouter » ne doit plus exister.
+    def test_shop_add_form_disabled(self):
+        # La création passe uniquement par « Créer boutique officielle ».
         response = self.client.get("/admin/sellers/shop/add/")
         self.assertEqual(response.status_code, 403)
 
-    def test_shop_change_readonly(self):
-        # Détail toujours consultable, mais sans bouton Enregistrer/Supprimer.
+    def test_official_creation_page_available(self):
+        response = self.client.get("/admin/sellers/shop/create-official/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Créer la boutique officielle")
+
+    def test_official_creation_button_visible(self):
+        response = self.client.get("/admin/sellers/shop/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Créer boutique officielle")
+
+    def test_official_creation_button_hidden_when_limit_reached(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
+        ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
+
+        response = self.client.get("/admin/sellers/shop/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Créer boutique officielle")
+
+    def test_shop_change_form_is_read_only_except_publication(self):
         shop = ShopFactory()
         response = self.client.get(f"/admin/sellers/shop/{shop.pk}/change/")
+
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'name="_save"')
+        # Seule la désactivation reste possible.
+        self.assertContains(response, 'name="is_published"')
+        self.assertContains(response, 'name="_save"')
+        # Statut officiel et informations vendeur / boutique en lecture seule.
+        self.assertNotContains(response, 'name="is_official"')
+        self.assertNotContains(response, 'name="name"')
+        self.assertNotContains(response, 'name="whatsapp_phone"')
+        self.assertNotContains(response, 'name="seller"')
+        self.assertNotContains(response, 'name="visible_on_main_store"')
+
+    def test_shop_delete_still_disabled(self):
+        # Pas de suppression : produits et commandes resteraient orphelins.
+        shop = ShopFactory()
+        response = self.client.get(f"/admin/sellers/shop/{shop.pk}/delete/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_official_creation_form_creates_seller_and_business_shop(self):
+        response = self.client.post(
+            "/admin/sellers/shop/create-official/",
+            {
+                "username": "mere",
+                "email": "mere@example.com",
+                "password": "MotDePasse123",
+                "display_name": "Maman",
+                "phone": "+2290190000000",
+                "city": "Cotonou",
+                "shop_name": "Boutique Maman",
+                "slug": "boutique-maman",
+                "whatsapp_phone": "+2290190000000",
+                "description": "Boutique officielle",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        shop = Shop.objects.get(slug="boutique-maman")
+        self.assertTrue(shop.is_official)
+        self.assertTrue(shop.is_published)
+        self.assertTrue(shop.visible_on_main_store)
+        self.assertFalse(shop.seller.user.is_staff)
+        self.assertEqual(shop.seller.display_name, "Maman")
+        self.assertEqual(shop.seller.user.email, "mere@example.com")
+        self.assertEqual(shop.seller.plan, SellerProfile.Plan.BUSINESS)
+        # Aucune facturation : aucun abonnement n'est créé.
+        self.assertFalse(SellerSubscription.objects.filter(seller=shop.seller).exists())
 
     def test_non_staff_cannot_access(self):
         user = UserFactory(username="regular-seller")
         self.client.force_login(user)
         response = self.client.get("/admin/sellers/shop/")
         self.assertEqual(response.status_code, 302)
+        response = self.client.get("/admin/sellers/shop/create-official/")
+        self.assertEqual(response.status_code, 302)
 
-    def test_set_as_official_action_marks_multiple_shops(self):
-        shop_one = ShopFactory(name="Boutique Officielle Un", slug="officielle-un")
-        shop_two = ShopFactory(name="Boutique Officielle Deux", slug="officielle-deux")
+    def test_official_status_cannot_be_changed_from_admin(self):
+        shop = ShopFactory()
 
         response = self.client.post(
-            "/admin/sellers/shop/",
-            {"action": "set_as_official", "_selected_action": [shop_one.pk, shop_two.pk]},
+            f"/admin/sellers/shop/{shop.pk}/change/",
+            {"is_published": "on", "is_official": "on"},
         )
 
         self.assertEqual(response.status_code, 302)
-        shop_one.refresh_from_db()
-        shop_two.refresh_from_db()
-        self.assertTrue(shop_one.is_official)
-        self.assertTrue(shop_two.is_official)
+        shop.refresh_from_db()
+        self.assertFalse(shop.is_official)
 
-    def test_remove_official_status_action(self):
-        shop_one = ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
-        shop_two = ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
+    def test_no_admin_action_toggles_official_status(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un")
+        response = self.client.get("/admin/sellers/shop/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Marquer comme boutique officielle")
+        self.assertNotContains(response, "Retirer le statut officiel")
+
+    def test_third_official_shop_is_rejected_by_the_admin(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
+        ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
 
         response = self.client.post(
-            "/admin/sellers/shop/",
-            {"action": "remove_official_status", "_selected_action": [shop_one.pk, shop_two.pk]},
+            "/admin/sellers/shop/create-official/",
+            {
+                "username": "officielle-trois",
+                "email": "trois@example.com",
+                "password": "MotDePasse123",
+                "display_name": "Vendeur Trois",
+                "phone": "+2290190000000",
+                "city": "Cotonou",
+                "shop_name": "Officielle Trois",
+                "slug": "officielle-trois",
+                "whatsapp_phone": "+2290190000000",
+                "description": "",
+            },
         )
 
         self.assertEqual(response.status_code, 302)
-        shop_one.refresh_from_db()
-        shop_two.refresh_from_db()
-        self.assertFalse(shop_one.is_official)
-        self.assertFalse(shop_two.is_official)
+        self.assertFalse(Shop.objects.filter(slug="officielle-trois").exists())
+        self.assertFalse(
+            get_user_model().objects.filter(username="officielle-trois").exists()
+        )
 
 
 class ShopOfficialStatusTests(TestCase):
@@ -584,6 +682,32 @@ class ShopOfficialStatusTests(TestCase):
         self.assertEqual(shop_one.seller.plan, SellerProfile.Plan.BUSINESS)
         self.assertEqual(shop_two.seller.plan, SellerProfile.Plan.BUSINESS)
 
+    def test_third_official_shop_is_rejected_at_model_level(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
+        ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
+        seller = SellerProfileFactory()
+
+        with self.assertRaises(ValidationError):
+            ShopFactory(
+                seller=seller,
+                name="Officielle Trois",
+                slug="officielle-trois",
+                is_official=True,
+            )
+
+    def test_official_seller_cannot_be_downgraded(self):
+        seller = SellerProfileFactory(plan=SellerProfile.Plan.FREE)
+        ShopFactory(seller=seller, name="Officielle", slug="officielle", is_official=True)
+
+        seller.refresh_from_db()
+        self.assertEqual(seller.plan, SellerProfile.Plan.BUSINESS)
+
+        seller.plan = SellerProfile.Plan.FREE
+        seller.save()
+
+        seller.refresh_from_db()
+        self.assertEqual(seller.plan, SellerProfile.Plan.BUSINESS)
+
     def test_official_shop_exempt_from_free_limits(self):
         from apps.sellers.limits import can_create_product, orders_quota_reached
 
@@ -594,6 +718,31 @@ class ShopOfficialStatusTests(TestCase):
         seller.refresh_from_db()
         self.assertTrue(can_create_product(seller))
         self.assertFalse(orders_quota_reached(seller))
+
+
+class ShopPublicationTimestampTests(TestCase):
+    def test_published_shop_gets_a_timestamp_on_creation(self):
+        shop = ShopFactory()
+
+        self.assertTrue(shop.is_published)
+        self.assertIsNotNone(shop.published_at)
+
+    def test_published_at_is_set_on_first_publication_and_preserved_on_republication(self):
+        shop = ShopFactory(is_published=False)
+        self.assertIsNone(shop.published_at)
+
+        shop.is_published = True
+        shop.save(update_fields=["is_published"])
+        first_published_at = shop.published_at
+        self.assertIsNotNone(first_published_at)
+
+        shop.is_published = False
+        shop.save(update_fields=["is_published"])
+        shop.is_published = True
+        shop.save(update_fields=["is_published"])
+        shop.refresh_from_db()
+
+        self.assertEqual(shop.published_at, first_published_at)
 
 
 class SellerPlanLimitsTests(APITestCase):
@@ -637,6 +786,7 @@ class SellerPlanLimitsTests(APITestCase):
             "username": "nouveau",
             "password": "StrongPass123!",
             "password2": "StrongPass123!",
+            "accept_terms": True,
             "display_name": "Nouvelle Boutique",
             "phone": "+2290195000000",
             "shop_name": "Nouvelle Shop",
@@ -835,12 +985,12 @@ class SellerPlanLimitsTests(APITestCase):
             "advanced_stats",
             "exports",
             "team",
-            "promotions",
             "client_relaunch",
             "custom_domain",
             "online_payment",
         ):
             self.assertTrue(features[feature], feature)
+        self.assertFalse(features["promotions"])
         self.assertFalse(features["multi_store"])
         self.assertFalse(features["priority_support"])
 
@@ -856,6 +1006,7 @@ class SellerPlanLimitsTests(APITestCase):
         self.assertTrue(features["priority_support"])
         self.assertTrue(features["advanced_stats"])
         self.assertTrue(features["exports"])
+        self.assertTrue(features["promotions"])
 
     def test_main_store_exempt_from_feature_limits(self):
         self.shop.is_official = True
@@ -896,7 +1047,108 @@ class SellerDashboardPeriodTests(APITestCase):
             "date_to": "2026-01-15",
         })
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["kpi"]["period_days"], 14)
+        self.assertEqual(response.data["kpi"]["period_days"], 15)
+
+    def test_kpi_changes_include_absolute_revenue_and_order_differences(self):
+        product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=6000)
+        now = timezone.now()
+        orders = [
+            (5000, 8),
+            (6000, 1),
+            (6000, 2),
+        ]
+        for total, days_ago in orders:
+            order = OrderFactory(
+                customer=UserFactory(),
+                total_xof=total,
+                status=Order.Status.DELIVERED,
+            )
+            OrderItemFactory(order=order, product=product, quantity=1, unit_price_xof=total)
+            Order.objects.filter(pk=order.pk).update(created_at=now - timedelta(days=days_ago))
+
+        response = self.client.get("/api/seller/dashboard/", {"period": "7"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["kpi"]["revenue_change_amount"], 7000)
+        self.assertEqual(response.data["kpi"]["orders_change_count"], 1)
+        self.assertEqual(response.data["top_products"][0]["revenue_change_amount"], 7000)
+        self.assertEqual(response.data["top_products"][0]["revenue_change"], 140.0)
+        self.assertEqual(response.data["category_breakdown"][0]["total_change_amount"], 7000)
+        self.assertEqual(response.data["category_breakdown"][0]["total_change"], 140.0)
+
+    def test_custom_range_compares_products_and_categories_to_previous_range(self):
+        product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=8000)
+        now = timezone.now()
+        current_created_at = now - timedelta(days=3)
+        current_end = timezone.localtime(current_created_at).date()
+        current_start = current_end - timedelta(days=2)
+
+        for total, created_at in (
+            (5000, now - timedelta(days=7)),
+            (8000, current_created_at),
+        ):
+            order = OrderFactory(
+                customer=UserFactory(),
+                total_xof=total,
+                status=Order.Status.DELIVERED,
+            )
+            OrderItemFactory(order=order, product=product, quantity=1, unit_price_xof=total)
+            Order.objects.filter(pk=order.pk).update(created_at=created_at)
+
+        response = self.client.get("/api/seller/dashboard/", {
+            "date_from": current_start.isoformat(),
+            "date_to": current_end.isoformat(),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["kpi"]["period_days"], 3)
+        self.assertEqual(response.data["kpi"]["revenue"], 8000)
+        self.assertEqual(response.data["top_products"][0]["revenue_change_amount"], 3000)
+        self.assertEqual(response.data["category_breakdown"][0]["total_change_amount"], 3000)
+
+    def test_period_365_returns_monthly_chart(self):
+        product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=5000)
+        now = timezone.now()
+        for days_ago in (0, 1, 40):
+            order = OrderFactory(customer=UserFactory(), total_xof=5000, status=Order.Status.DELIVERED)
+            OrderItemFactory(order=order, product=product, quantity=1, unit_price_xof=5000)
+            Order.objects.filter(pk=order.pk).update(created_at=now - timedelta(days=days_ago))
+
+        response = self.client.get("/api/seller/dashboard/", {"period": "365"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["kpi"]["period_days"], 365)
+        chart = response.data["sales_chart"]
+        self.assertTrue(all(len(point["day"]) == 7 for point in chart))  # MM/YYYY
+        self.assertEqual(sum(point["total"] for point in chart), 15000)
+        self.assertLessEqual(len(chart), 3)
+
+    def test_period_30_keeps_daily_chart(self):
+        product = ProductFactory(category=self.category, shop=self.shop, seller=self.seller, price_xof=5000)
+        order = OrderFactory(customer=UserFactory(), total_xof=5000, status=Order.Status.DELIVERED)
+        OrderItemFactory(order=order, product=product, quantity=1, unit_price_xof=5000)
+
+        response = self.client.get("/api/seller/dashboard/", {"period": "30"})
+
+        self.assertEqual(len(response.data["sales_chart"][0]["day"]), 5)  # DD/MM
+
+    def test_low_stock_includes_slug(self):
+        product = ProductFactory(
+            category=self.category, shop=self.shop, seller=self.seller, stock=1, is_active=True,
+        )
+
+        response = self.client.get("/api/seller/dashboard/")
+
+        low = response.data["low_stock"]
+        self.assertEqual(low[0]["slug"], product.slug)
+
+    def test_products_metric_counts_active_only(self):
+        ProductFactory(category=self.category, shop=self.shop, seller=self.seller, is_active=True)
+        ProductFactory(category=self.category, shop=self.shop, seller=self.seller, is_active=False)
+
+        response = self.client.get("/api/seller/dashboard/")
+
+        self.assertEqual(response.data["metrics"]["products"], 1)
 
     def test_invalid_period_returns_400(self):
         response = self.client.get("/api/seller/dashboard/", {"period": "15"})
@@ -999,6 +1251,7 @@ class SellerReportExportTests(APITestCase):
 class RequiredPlanForTests(SimpleTestCase):
     def test_required_plan_for(self):
         self.assertEqual(required_plan_for("exports"), "PRO")
+        self.assertEqual(required_plan_for("promotions"), "BUSINESS")
         self.assertEqual(required_plan_for("online_payment"), "STARTER")
         self.assertEqual(required_plan_for("multi_store"), "BUSINESS")
         self.assertIsNone(required_plan_for("inconnue"))
@@ -1117,3 +1370,70 @@ class SellerShopAvatarTests(APITestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.data["image"])
+
+
+class SellerSummaryTests(APITestCase):
+    """Résumé de la coque vendeur : profil + commandes à traiter + non lues."""
+
+    def setUp(self):
+        self.user = UserFactory(username="summary-seller")
+        self.seller = SellerProfileFactory(user=self.user, display_name="Résumé Boutique")
+        self.shop = ShopFactory(seller=self.seller, name="Résumé Wax")
+        self.product = ProductFactory(
+            category=CategoryFactory(name="Pagnes"), shop=self.shop, seller=self.seller, price_xof=5000,
+        )
+        self.client.force_authenticate(user=self.user)
+
+    def _order(self, status, product=None, items=1):
+        order = OrderFactory(customer=UserFactory(), total_xof=5000, status=status)
+        for _ in range(items):
+            OrderItemFactory(order=order, product=product or self.product, quantity=1, unit_price_xof=5000)
+        return order
+
+    def test_requires_authentication(self):
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get("/api/seller/summary/").status_code, 401)
+
+    def test_404_without_seller_profile(self):
+        self.client.force_authenticate(user=UserFactory())
+        self.assertEqual(self.client.get("/api/seller/summary/").status_code, 404)
+
+    def test_counts_only_received_orders_of_this_seller(self):
+        self._order(Order.Status.RECEIVED, items=2)  # 2 lignes, compté une fois
+        self._order(Order.Status.RECEIVED)
+        self._order(Order.Status.PREPARED)
+        self._order(Order.Status.DELIVERED)
+        self._order(Order.Status.CANCELLED)
+        other_seller = SellerProfileFactory(user=UserFactory())
+        other_product = ProductFactory(
+            category=CategoryFactory(name="Autre"), shop=ShopFactory(seller=other_seller, name="Autre"),
+            seller=other_seller,
+        )
+        self._order(Order.Status.RECEIVED, product=other_product)
+
+        response = self.client.get("/api/seller/summary/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["pending_orders"], 2)
+        self.assertEqual(response.data["seller"]["display_name"], "Résumé Boutique")
+        self.assertEqual(response.data["seller"]["shop"]["name"], "Résumé Wax")
+
+    def test_unread_notifications_exclude_read_and_new_order(self):
+        from apps.notifications.models import SellerNotification
+
+        SellerNotification.objects.create(seller=self.seller, title="a", message="a")
+        SellerNotification.objects.create(
+            seller=self.seller, title="b", message="b",
+            notification_type=SellerNotification.Type.LOW_STOCK,
+        )
+        SellerNotification.objects.create(seller=self.seller, title="lue", message="c", is_read=True)
+        SellerNotification.objects.create(
+            seller=self.seller, title="cmd", message="d",
+            notification_type=SellerNotification.Type.NEW_ORDER,
+        )
+        other_seller = SellerProfileFactory(user=UserFactory())
+        SellerNotification.objects.create(seller=other_seller, title="x", message="x")
+
+        response = self.client.get("/api/seller/summary/")
+
+        self.assertEqual(response.data["unread_notifications"], 2)

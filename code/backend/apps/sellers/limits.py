@@ -37,21 +37,19 @@ PLAN_LIMITS = {
 
 # Fonctionnalités incluses par offre (cf. modèle économique « Tarification par offre »).
 # Quelques repères :
-# - FREE : vitrine publique (identité ANIF), bouton WhatsApp, gestion basique des
+# - FREE : vitrine publique (identité ANIFOWOCHE), bouton WhatsApp, gestion basique des
 #   commandes. Aucune fonctionnalité payante.
 # - STARTER : vendre simplement → personnalisation de base, statistiques
 #   essentielles, paiement en ligne.
 # - PRO : mieux vendre et piloter → personnalisation avancée, statistiques
-#   avancées, exports, équipe, outils promotionnels, relances clients, domaine
-#   personnalisé, paiement en ligne.
-# - BUSINESS : structurer → tout le PRO + marketplace, livraison et support prioritaire.
+#   avancées, exports, équipe, relances clients, domaine personnalisé et paiement en ligne.
+# - BUSINESS : tout le PRO + outils promotionnels, marketplace, livraison et support prioritaire.
 PRO_FEATURES = frozenset(
     {
         "essential_stats",
         "advanced_stats",
         "exports",
         "team",
-        "promotions",
         "client_relaunch",
         "custom_domain",
         "online_payment",
@@ -66,6 +64,7 @@ PLAN_FEATURES = {
     "BUSINESS": PRO_FEATURES
     | frozenset(
         {
+            "promotions",
             "multi_store",
             "priority_support",
             "seo_listing",
@@ -125,10 +124,21 @@ def plan_features(seller):
     return PLAN_FEATURES.get(seller.plan, PLAN_FEATURES["FREE"])
 
 
-def _is_main_store(seller):
-    """True si la boutique du vendeur est la boutique entreprise (exempte)."""
+def is_official_shop(seller):
+    """True si la boutique du vendeur est officielle.
+
+    Une boutique officielle est créée depuis le backoffice admin : elle est
+    automatiquement promue au plan BUSINESS (voir ``Shop.save``) et exemptée de
+    toute facturation (abonnement, rappels, rétrogradation) comme des limites
+    de plan.
+    """
     shop = getattr(seller, "shop", None)
     return shop is not None and shop.is_official
+
+
+def _is_main_store(seller):
+    """Alias historique de ``is_official_shop`` (boutique entreprise exemptée)."""
+    return is_official_shop(seller)
 
 
 def is_free(seller):

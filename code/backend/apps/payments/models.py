@@ -1,7 +1,21 @@
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.db import models
 
 from apps.core.models import SingletonModel
 from apps.orders.models import Order
+
+
+FEDAPAY_FEE_RATE_PERCENT = Decimal("1.8")
+ANIFOWOCHE_COMMISSION_RATE_PERCENT = Decimal("1.0")
+
+
+def _percentage_amount_xof(amount_xof, rate_percent):
+    return int(
+        (Decimal(amount_xof) * rate_percent / Decimal("100")).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP
+        )
+    )
 
 
 class PaymentSettings(SingletonModel):
@@ -79,6 +93,26 @@ class Payment(models.Model):
     method = models.CharField(max_length=20, choices=Method.choices)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     amount_xof = models.PositiveIntegerField()
+    fedapay_fee_rate_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        default=FEDAPAY_FEE_RATE_PERCENT,
+        editable=False,
+        verbose_name="Taux FedaPay (%)",
+        help_text="Taux FedaPay figé à la création du paiement, pour conserver l'estimation historique.",
+    )
+    anifowoche_commission_rate_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        default=ANIFOWOCHE_COMMISSION_RATE_PERCENT,
+        editable=False,
+        verbose_name="Taux ANIFOWOCHE (%)",
+        help_text="Taux de commission suivi à titre indicatif, figé à la création du paiement.",
+    )
     fedapay_transaction_id = models.CharField(max_length=100, blank=True)
     payment_url = models.URLField(blank=True)
     last_webhook_payload = models.JSONField(blank=True, null=True)
@@ -91,3 +125,19 @@ class Payment(models.Model):
     def __str__(self):
         # Représentation lisible : paiement, commande associée et statut.
         return f"Paiement #{self.pk} — commande #{self.order_id} ({self.status})"
+
+    @property
+    def estimated_fedapay_fee_xof(self):
+        if self.provider != self.Provider.FEDAPAY or self.status != self.Status.APPROVED:
+            return 0
+        if self.fedapay_fee_rate_percent is None:
+            return None
+        return _percentage_amount_xof(self.amount_xof, self.fedapay_fee_rate_percent)
+
+    @property
+    def potential_anifowoche_commission_xof(self):
+        if self.provider != self.Provider.FEDAPAY or self.status != self.Status.APPROVED:
+            return 0
+        if self.anifowoche_commission_rate_percent is None:
+            return None
+        return _percentage_amount_xof(self.amount_xof, self.anifowoche_commission_rate_percent)

@@ -9,7 +9,7 @@ from PIL import Image
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Count, F, Sum, Q
-from django.db.models.functions import ExtractHour, ExtractIsoWeekDay, TruncDate
+from django.db.models.functions import ExtractHour, ExtractIsoWeekDay, TruncDate, TruncMonth
 from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework import generics, permissions, serializers, status, viewsets
@@ -25,13 +25,15 @@ from apps.orders.serializers import OrderSerializer
 from apps.payments.models import Payment
 from apps.core.maintenance import block_if_maintenance
 from apps.payments.serializers import PaymentSerializer
+from apps.notifications.models import SellerNotification
 from apps.notifications.services import notify_invoice
 from apps.payments.services import PaymentRelaunchError, RELAUNCHABLE_STATUSES, relaunch_payment
 from apps.products.models import Product
 from apps.products.serializers import ProductSerializer
+from apps.promotions.services import active_discount_subquery
 from apps.users.serializers import UserSerializer
 
-from .limits import has_feature, orders_quota_reached, require_feature
+from .limits import has_feature, is_official_shop, orders_quota_reached, require_feature
 from .models import SellerProfile, Shop
 from .serializers import (
     PublicShopListSerializer,
@@ -43,7 +45,9 @@ from .serializers import (
 )
 
 KPI_PERIOD_DAYS = 30
-VALID_PERIODS = (7, 30, 90)
+VALID_PERIODS = (7, 30, 90, 365)
+# Au-delà, la série du graphique est agrégée par mois (365 points journaliers illisibles).
+MONTHLY_CHART_MIN_DAYS = 92
 LOW_STOCK_THRESHOLD = 10
 
 
@@ -105,8 +109,12 @@ class SellerProfileView(generics.RetrieveUpdateAPIView):
 
 
 class ShopSlugAvailabilityView(APIView):
-    """Indique si un slug de boutique est disponible (la boutique du vendeur est exclue)."""
-    permission_classes = [permissions.IsAuthenticated]
+    """Indique si un slug de boutique est disponible (la boutique du vendeur est exclue).
+
+    Public : utilisé pendant l'inscription vendeur, avant toute connexion.
+    La limite anonyme globale (DEFAULT_THROTTLE_RATES["anon"]) s'applique.
+    """
+    permission_classes = [permissions.AllowAny]
 
     def get(self, request):
         # Slug normalisé puis comparaison hors boutique du vendeur connecté.
@@ -168,22 +176,22 @@ def _seller_report_payload(seller, request):
                 {"detail": "La date_from doit être antérieure ou égale à date_to."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        duration_days = (now_bound - period_start).days
+        duration_days = (now_bound - period_start).days + 1
         previous_start = period_start - timedelta(days=duration_days)
         days_used = duration_days
     else:
-        # Paramètre period : 7, 30 ou 90 jours.
+        # Paramètre period : 7, 30, 90 ou 365 jours.
         if period_raw is not None:
             try:
                 days = int(period_raw)
             except (ValueError, TypeError):
                 return None, Response(
-                    {"detail": "Le paramètre period doit être un entier parmi 7, 30 ou 90."},
+                    {"detail": "Le paramètre period doit être un entier parmi 7, 30, 90 ou 365."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             if days not in VALID_PERIODS:
                 return None, Response(
-                    {"detail": "Le paramètre period doit être 7, 30 ou 90."},
+                    {"detail": "Le paramètre period doit être 7, 30, 90 ou 365."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         else:
@@ -193,10 +201,24 @@ def _seller_report_payload(seller, request):
         previous_start = now - timedelta(days=2 * days)
         now_bound = now
 
-    orders_period = seller_orders.filter(created_at__gte=period_start)
-    orders_previous = seller_orders.filter(
-        created_at__gte=previous_start, created_at__lt=period_start
-    )
+    if has_date_range:
+        orders_period = seller_orders.filter(
+            created_at__date__gte=period_start,
+            created_at__date__lte=now_bound,
+        )
+        orders_previous = seller_orders.filter(
+            created_at__date__gte=previous_start,
+            created_at__date__lt=period_start,
+        )
+    else:
+        orders_period = seller_orders.filter(
+            created_at__gte=period_start,
+            created_at__lt=now_bound,
+        )
+        orders_previous = seller_orders.filter(
+            created_at__gte=previous_start,
+            created_at__lt=period_start,
+        )
 
     # KPIs de revenus et de commandes sur les deux périodes (hors annulations).
     non_cancelled_period = orders_period.exclude(status=Order.Status.CANCELLED)
@@ -212,10 +234,12 @@ def _seller_report_payload(seller, request):
     avg_order_value = round(revenue_period / non_cancelled_count_period) if non_cancelled_count_period else 0
     conversion_rate = round(non_cancelled_count_period / orders_count_period * 100, 1) if orders_count_period else 0
 
-    # Série des ventes par jour pour le graphique d'évolution.
+    # Série des ventes pour le graphique d'évolution : par jour, ou par mois
+    # sur les longues périodes (12 mois).
+    monthly_chart = days_used >= MONTHLY_CHART_MIN_DAYS
     sales_by_day = (
         orders_period.exclude(status=Order.Status.CANCELLED)
-        .annotate(day=TruncDate("created_at"))
+        .annotate(day=TruncMonth("created_at") if monthly_chart else TruncDate("created_at"))
         .values("day")
         .annotate(total=Sum("total_xof"))
         .order_by("day")
@@ -260,23 +284,75 @@ def _seller_report_payload(seller, request):
         .order_by("status")
     )
 
-    # Top 5 des produits par chiffre d'affaires.
-    top_products = (
-        OrderItem.objects.filter(order__in=seller_orders)
+    # Top 5 des produits de la période, avec leur évolution sur la période précédente.
+    product_sales_period = list(
+        OrderItem.objects.filter(order__in=orders_period)
         .exclude(order__status=Order.Status.CANCELLED)
         .values("product__id", "product__name")
         .annotate(total_revenue=Sum(F("quantity") * F("unit_price_xof")), total_quantity=Sum("quantity"))
         .order_by("-total_revenue")[:5]
     )
+    product_sales_previous = {
+        row["product__id"]: row["total_revenue"]
+        for row in (
+            OrderItem.objects.filter(order__in=orders_previous)
+            .exclude(order__status=Order.Status.CANCELLED)
+            .values("product__id")
+            .annotate(total_revenue=Sum(F("quantity") * F("unit_price_xof")))
+        )
+    }
+    top_products = [
+        {
+            "id": row["product__id"],
+            "name": row["product__name"],
+            "revenue": row["total_revenue"],
+            "quantity": row["total_quantity"],
+            "revenue_change": _percent_change(
+                row["total_revenue"], product_sales_previous.get(row["product__id"], 0)
+            ),
+            "revenue_change_amount": row["total_revenue"] - product_sales_previous.get(row["product__id"], 0),
+        }
+        for row in product_sales_period
+    ]
 
-    # Chiffre d'affaires par catégorie de produits.
-    category_breakdown = (
-        OrderItem.objects.filter(order__in=seller_orders)
-        .exclude(order__status=Order.Status.CANCELLED)
-        .values("product__category__name")
-        .annotate(total=Sum(F("quantity") * F("unit_price_xof")))
-        .order_by("-total")
-    )
+    # Chiffre d'affaires par catégorie, comparé à la période précédente.
+    category_sales_period = {
+        row["product__category_id"]: row
+        for row in (
+            OrderItem.objects.filter(order__in=orders_period)
+            .exclude(order__status=Order.Status.CANCELLED)
+            .values("product__category_id", "product__category__name")
+            .annotate(total=Sum(F("quantity") * F("unit_price_xof")))
+        )
+    }
+    category_sales_previous = {
+        row["product__category_id"]: row
+        for row in (
+            OrderItem.objects.filter(order__in=orders_previous)
+            .exclude(order__status=Order.Status.CANCELLED)
+            .values("product__category_id", "product__category__name")
+            .annotate(total=Sum(F("quantity") * F("unit_price_xof")))
+        )
+    }
+    category_breakdown = [
+        {
+            "name": (
+                category_sales_period.get(category_id)
+                or category_sales_previous[category_id]
+            )["product__category__name"] or "Autres",
+            "total": (category_sales_period.get(category_id) or {}).get("total", 0),
+            "total_change": _percent_change(
+                (category_sales_period.get(category_id) or {}).get("total", 0),
+                (category_sales_previous.get(category_id) or {}).get("total", 0),
+            ),
+            "total_change_amount": (
+                (category_sales_period.get(category_id) or {}).get("total", 0)
+                - (category_sales_previous.get(category_id) or {}).get("total", 0)
+            ),
+        }
+        for category_id in category_sales_period.keys() | category_sales_previous.keys()
+    ]
+    category_breakdown.sort(key=lambda row: (-row["total"], row["name"]))
 
     # Alertes de stock faible et dernières commandes reçues.
     low_stock = seller_products.filter(stock__lte=LOW_STOCK_THRESHOLD).exclude(made_to_order=True).order_by("stock")[:5]
@@ -296,28 +372,24 @@ def _seller_report_payload(seller, request):
         "kpi": {
             "revenue": revenue_period,
             "revenue_change": _percent_change(revenue_period, revenue_previous),
+            "revenue_change_amount": revenue_period - revenue_previous,
             "orders": orders_count_period,
             "orders_change": _percent_change(orders_count_period, orders_count_previous),
+            "orders_change_count": orders_count_period - orders_count_previous,
             "avg_order_value": avg_order_value,
             "conversion_rate": conversion_rate,
             "period_days": days_used,
         },
         "sales_chart": [
-            {"day": row["day"].strftime("%d/%m"), "total": row["total"]}
+            {"day": row["day"].strftime("%m/%Y" if monthly_chart else "%d/%m"), "total": row["total"]}
             for row in sales_by_day
         ],
         "activity": activity,
         "status_distribution": {row["status"]: row["count"] for row in status_distribution},
-        "top_products": [
-            {"id": row["product__id"], "name": row["product__name"], "revenue": row["total_revenue"], "quantity": row["total_quantity"]}
-            for row in top_products
-        ],
-        "category_breakdown": [
-            {"name": row["product__category__name"] or "Autres", "total": row["total"]}
-            for row in category_breakdown
-        ],
+        "top_products": top_products,
+        "category_breakdown": category_breakdown,
         "low_stock": [
-            {"id": p.id, "name": p.name, "stock": p.stock}
+            {"id": p.id, "slug": p.slug, "name": p.name, "stock": p.stock}
             for p in low_stock
         ],
         "recent_orders": OrderSerializer(recent_orders, many=True).data,
@@ -339,6 +411,43 @@ class SellerDashboardView(APIView):
         if error:
             return error
         return Response(data)
+
+
+class SellerSummaryView(APIView):
+    """Résumé léger pour la coque de l'espace vendeur (barre latérale, badges).
+
+    Chargé une fois par l'application vendeur et rafraîchi à la navigation :
+    profil + nombre de commandes à traiter + notifications non lues.
+
+    « À traiter » = commandes au statut ``received`` (même définition que le
+    filtre « À traiter » de /orders et ``metrics.pending_orders`` du tableau de
+    bord). Les non lues excluent ``new_order``, absentes de la boîte de
+    réception vendeur.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        try:
+            seller = request.user.seller_profile
+        except SellerProfile.DoesNotExist:
+            raise NotFound("Aucun profil vendeur n'est associé à ce compte.")
+
+        pending_orders = (
+            Order.objects.filter(items__product__seller=seller, status=Order.Status.RECEIVED)
+            .distinct()
+            .count()
+        )
+        unread_notifications = (
+            SellerNotification.objects.filter(seller=seller, is_read=False)
+            .exclude(notification_type=SellerNotification.Type.NEW_ORDER)
+            .count()
+        )
+        return Response({
+            "seller": SellerProfileSerializer(seller).data,
+            "pending_orders": pending_orders,
+            "unread_notifications": unread_notifications,
+        })
 
 
 class SellerReportExportView(APIView):
@@ -574,7 +683,9 @@ class PublicShopProductDetailView(generics.RetrieveAPIView):
         return Product.objects.filter(
             Q(shop=shop) | Q(shop__isnull=True, seller=shop.seller),
             is_active=True,
-        ).select_related("category", "seller", "shop").prefetch_related(
+        ).select_related("category", "seller", "shop").annotate(
+            discount_percent=active_discount_subquery()
+        ).prefetch_related(
             "images", "option_groups__options"
         )
 
@@ -665,13 +776,14 @@ class SellerSubscriptionView(APIView):
                     SellerSubscriptionSerializer(latest).data if latest else None
                 ),
                 "current_plan": seller.plan,
+                "is_official": is_official_shop(seller),
                 "limits": build_limits_payload(seller),
             }
         )
 
 
 class SellerSubscriptionQuoteView(APIView):
-    """Devis d'un changement de plan (prorata d'upgrade ANIF Seller)."""
+    """Devis d'un changement de plan (prorata d'upgrade vendeur)."""
 
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]

@@ -26,6 +26,7 @@ class AuthApiTests(APITestCase):
             "email": "nouveau@example.com",
             "password": "SuperSecret123!",
             "password2": "SuperSecret123!",
+            "accept_terms": True,
         }
         response = self.client.post("/api/auth/register/", payload, format="json")
         self.assertEqual(response.status_code, 201)
@@ -39,6 +40,7 @@ class AuthApiTests(APITestCase):
             "email": "nouveau2@example.com",
             "password": "SuperSecret123!",
             "password2": "autrechose",
+            "accept_terms": True,
         }
         response = self.client.post("/api/auth/register/", payload, format="json")
         self.assertEqual(response.status_code, 400)
@@ -50,6 +52,7 @@ class AuthApiTests(APITestCase):
             "email": "dup@example.com",
             "password": "SuperSecret123!",
             "password2": "SuperSecret123!",
+            "accept_terms": True,
         }
         response = self.client.post("/api/auth/register/", payload, format="json")
         self.assertEqual(response.status_code, 400)
@@ -60,6 +63,7 @@ class AuthApiTests(APITestCase):
             "email": "phoneemail@example.com",
             "password": "SuperSecret123!",
             "password2": "SuperSecret123!",
+            "accept_terms": True,
             "phone": "fouadechitou@gmail.com",
             "notification_channel": "email",
         }
@@ -152,6 +156,7 @@ class AuthApiTests(APITestCase):
             "email": "pardefaut@example.com",
             "password": "SuperSecret123!",
             "password2": "SuperSecret123!",
+            "accept_terms": True,
         }
         response = self.client.post("/api/auth/register/", payload, format="json")
         self.assertEqual(response.status_code, 201)
@@ -167,6 +172,7 @@ class AuthApiTests(APITestCase):
             "email": "avecpref@example.com",
             "password": "SuperSecret123!",
             "password2": "SuperSecret123!",
+            "accept_terms": True,
             "phone": "+2290191112233",
             "notification_channel": "email",
         }

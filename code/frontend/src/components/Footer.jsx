@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { LEGAL_PAGES } from "../constants/legal.js";
 import { useSiteConfig } from "../context/useSiteConfig.js";
 
 function Icon({ children }) {
@@ -82,7 +83,7 @@ export default function Footer() {
             Le site ecommerce 100% béninois, pour découvrir et acheter des produits locaux de qualité.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-10 text-sm">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-6 text-sm sm:grid-cols-3">
           {footer_blocks.length > 0
             ? footer_blocks.map((block) => (
                 <div key={block.title}>
@@ -129,6 +130,18 @@ export default function Footer() {
                   </div>
                 </>
               )}
+          <div>
+            <p className="mb-2 font-semibold text-white">Légal</p>
+            {LEGAL_PAGES.map((page) => (
+              <Link
+                key={page.path}
+                to={page.path}
+                className="block py-1 text-white/60 transition hover:text-brand"
+              >
+                {page.shortLabel}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </footer>

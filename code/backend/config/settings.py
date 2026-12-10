@@ -8,7 +8,12 @@ from decouple import Csv, config
 from django.core.exceptions import DisallowedHost, ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# Hébergement : la production tourne sur le VPS Hostinger (Dokploy, PRODUCTION=true),
+# l'environnement de développement déployé tourne sur Render (variable RENDER).
 ON_RENDER = bool(os.environ.get("RENDER"))
+IS_PRODUCTION = os.environ.get("PRODUCTION", "").lower() in ("1", "true", "yes")
+# Instance déployée (prod Hostinger ou dev Render) : jamais DEBUG par défaut.
+IS_DEPLOYED = IS_PRODUCTION or ON_RENDER
 
 
 def _normalize_origins(origins):
@@ -64,7 +69,7 @@ def _expand_with_www_variants(origins):
     return expanded
 
 SECRET_KEY = config("SECRET_KEY", default="dev-secret-key-change-me")
-DEBUG = config("DEBUG", default=not ON_RENDER, cast=bool)
+DEBUG = config("DEBUG", default=not IS_DEPLOYED, cast=bool)
 ALLOWED_HOSTS = list(config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv()))
 
 # Hors DEBUG (déploiement réel), refuser de démarrer avec une clé de secours ou trop
@@ -160,10 +165,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=ON_RENDER, cast=bool)
-SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000 if ON_RENDER else 0, cast=int)
-SECURE_HSTS_INCLUDE_SUBDOMAINS = ON_RENDER
-SECURE_HSTS_PRELOAD = ON_RENDER
+SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=IS_DEPLOYED, cast=bool)
+SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000 if IS_PRODUCTION else 0, cast=int)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = IS_PRODUCTION
+SECURE_HSTS_PRELOAD = IS_PRODUCTION
 CSRF_TRUSTED_ORIGINS = _normalize_origins(config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv()))
 if RENDER_EXTERNAL_HOSTNAME:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
@@ -218,17 +223,24 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Cloudinary (stockage des images produits/bannières). Laisser les variables
 # vides en local pour garder le stockage disque (FileSystemStorage) ; les
-# renseigner sur Render pour bénéficier du CDN et de la persistance entre
-# déploiements — voir docs/stack-technique.md.
+# renseigner sur les instances déployées (prod Hostinger, dev Render) pour
+# bénéficier du CDN et de la persistance entre déploiements.
+#
+# CLOUDINARY_FOLDER isole les médias par environnement : « Prod-anifowoche »
+# sur la prod (Hostinger), « dev-anifowoche » partout ailleurs (défaut, pour
+# qu'un oubli de configuration n'écrive jamais dans le dossier de prod).
+# Les médias historiques stockés sous « media/ » restent servis tels quels.
 CLOUDINARY_CLOUD_NAME = config("CLOUDINARY_CLOUD_NAME", default="")
 CLOUDINARY_API_KEY = config("CLOUDINARY_API_KEY", default="")
 CLOUDINARY_API_SECRET = config("CLOUDINARY_API_SECRET", default="")
+CLOUDINARY_FOLDER = config("CLOUDINARY_FOLDER", default="dev-anifowoche").strip("/")
 
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
     CLOUDINARY_STORAGE = {
         "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
         "API_KEY": CLOUDINARY_API_KEY,
         "API_SECRET": CLOUDINARY_API_SECRET,
+        "PREFIX": f"{CLOUDINARY_FOLDER}/{MEDIA_URL}",
     }
     if DEBUG:
         STORAGES["default"] = {
@@ -236,7 +248,7 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         }
     else:
         STORAGES["default"] = {
-            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+            "BACKEND": "apps.core.storage.FolderedCloudinaryStorage",
         }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -307,6 +319,15 @@ RESEND_FROM_EMAIL = config("RESEND_FROM_EMAIL", default="ANIFOWOCHE <onboarding@
 # du panier avant qu'il soit considéré comme abandonné et relancé par email
 # (voir apps.orders.services.send_abandoned_cart_reminders).
 ABANDONED_CART_DELAY_HOURS = config("ABANDONED_CART_DELAY_HOURS", default=2, cast=int)
+
+# Protection des données (Code du numérique, Livre V) : version des CGU /
+# politique de confidentialité acceptée à l'inscription (doit suivre
+# LEGAL_UPDATED_AT_ISO côté frontend) et durées de conservation appliquées par
+# la commande ``purge_personal_data``.
+LEGAL_TERMS_VERSION = "2026-12-08"
+RETENTION_INACTIVE_ACCOUNT_DAYS = config("RETENTION_INACTIVE_ACCOUNT_DAYS", default=3 * 365, cast=int)
+RETENTION_ABANDONED_CART_DAYS = config("RETENTION_ABANDONED_CART_DAYS", default=90, cast=int)
+RETENTION_PAGEVIEW_DAYS = config("RETENTION_PAGEVIEW_DAYS", default=365, cast=int)
 
 # Tunnel ngrok (dev uniquement) pour tester en local les webhooks externes
 # (FedaPay...) qui ne peuvent pas atteindre localhost. Vide par défaut : la
@@ -526,19 +547,47 @@ UNFOLD = {
 
 
 # ─── Sentry (monitoring d'erreurs et de performance) ─────────────────────────
-# Peut être surchargé via SENTRY_DSN (Render) si le projet Sentry change.
+# Peut être surchargé via SENTRY_DSN si le projet Sentry change.
 SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
-if ON_RENDER and SENTRY_DSN:
+# Actif sur toute instance déployée ; l'environnement Sentry distingue la prod
+# (Hostinger) du dev (Render).
+if IS_DEPLOYED and SENTRY_DSN:
     import sentry_sdk
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
-        environment="production",
-        release=os.environ.get("RENDER_GIT_COMMIT", "") or None,
+        environment=os.environ.get(
+            "SENTRY_ENVIRONMENT", "production" if IS_PRODUCTION else "development"
+        ),
+        release=os.environ.get("RENDER_GIT_COMMIT", "") or os.environ.get("GIT_COMMIT", "") or None,
         # 10 % des requêtes tracées pour le monitoring de performance.
         traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
         ignore_errors=[DisallowedHost],
         # Ne jamais envoyer les données personnelles (noms, téléphones,
-        # adresses des clients) dans les événements.
-        send_default_pii=False,
+        # adresses des clients) dans les événements. En Sentry 3, cette
+        # configuration remplace send_default_pii=False.
+        data_collection={
+            "user_info": False,
+            "http_bodies": [],
+            "graphql": {"document": False, "variables": False},
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+            "database_query_data": False,
+            "queues": False,
+            "stack_frame_variables": {"mode": "denylist"},
+            "http_headers": {
+                "request": {
+                    "mode": "denylist",
+                    "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+                },
+            },
+            "cookies": {
+                "mode": "denylist",
+                "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+            },
+            "url_query_params": {
+                "mode": "denylist",
+                "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+            },
+        },
     )

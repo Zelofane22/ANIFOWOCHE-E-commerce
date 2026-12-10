@@ -22,23 +22,42 @@ class SiteThemeSingletonTests(TestCase):
 
 
 class HomeSectionDefaultsTests(TestCase):
-    def test_ensure_defaults_creates_three_ordered_sections(self):
+    def test_ensure_defaults_creates_ordered_sections(self):
         HomeSection.ensure_defaults()
         sections = list(HomeSection.objects.all())
-        self.assertEqual(len(sections), 3)
         self.assertEqual(
             [s.section_type for s in sections],
             [
+                HomeSection.SectionType.DEALS,
                 HomeSection.SectionType.TRUST,
                 HomeSection.SectionType.CATEGORIES,
                 HomeSection.SectionType.FEATURED,
+                HomeSection.SectionType.NEW_ARRIVALS,
             ],
         )
 
     def test_ensure_defaults_is_idempotent(self):
         HomeSection.ensure_defaults()
         HomeSection.ensure_defaults()
-        self.assertEqual(HomeSection.objects.count(), 3)
+        self.assertEqual(HomeSection.objects.count(), 5)
+
+    def test_ensure_defaults_appends_missing_after_existing(self):
+        HomeSection.objects.create(section_type="featured", order=0)
+        HomeSection.objects.create(section_type="trust", order=1)
+        HomeSection.ensure_defaults()
+        types = [s.section_type for s in HomeSection.objects.all()]
+        self.assertEqual(types[:2], ["featured", "trust"])
+        self.assertEqual(sorted(types[2:]), ["categories", "deals", "new_arrivals"])
+
+    def test_complete_snapshot_adds_missing_types(self):
+        snapshot = [{"type": "trust", "enabled": False, "order": 4}]
+        completed = HomeSection.complete_snapshot(snapshot)
+        self.assertEqual(completed[0], {"type": "trust", "enabled": False, "order": 4})
+        self.assertEqual(
+            {s["type"] for s in completed},
+            {"deals", "trust", "categories", "featured", "new_arrivals"},
+        )
+        self.assertTrue(all(s["order"] > 4 for s in completed[1:]))
 
 
 class AppearanceAdminTests(TestCase):
@@ -210,7 +229,6 @@ class AppearanceVersionWorkflowTests(APITestCase):
         theme = {
             "site_name": "Nouveau nom",
             "trust_arguments": ["Argument A", "Argument B"],
-            "colors": {"brand": "#112233"},
         }
         theme.update(overrides)
         return theme
@@ -235,7 +253,7 @@ class AppearanceVersionWorkflowTests(APITestCase):
         put = self._put_draft(site_name="Brouillon modifié")
         self.assertEqual(put.status_code, 200)
         self.assertEqual(put.data["theme"]["site_name"], "Brouillon modifié")
-        self.assertEqual(put.data["theme"]["colors"]["brand"], "#112233")
+        self.assertNotIn("colors", put.data["theme"])
         # Le brouillon n'impacte pas la config publiée.
         public = self.client.get("/api/site-config/")
         self.assertNotEqual(public.data["theme"]["site_name"], "Brouillon modifié")
@@ -247,7 +265,7 @@ class AppearanceVersionWorkflowTests(APITestCase):
         preview = self.client.get(f"/api/site-config/preview/{draft.pk}/")
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview.data["theme"]["site_name"], "Aperçu")
-        self.assertEqual(preview.data["theme"]["colors"]["brand"], "#112233")
+        self.assertNotIn("colors", preview.data["theme"])
 
         # Ni publication ni modification de la config live.
         self.assertEqual(
@@ -307,3 +325,27 @@ class AppearanceVersionWorkflowTests(APITestCase):
         self._put_draft(site_name="Brouillon non publié")
         after = self.client.get("/api/site-config/").data
         self.assertEqual(initial["theme"]["site_name"], after["theme"]["site_name"])
+
+
+class SiteConfigWithoutColorsTests(APITestCase):
+    def test_public_config_has_no_colors_and_all_sections(self):
+        response = self.client.get("/api/site-config/")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("colors", response.data["theme"])
+        self.assertEqual(
+            {s["type"] for s in response.data["sections"]},
+            {"deals", "trust", "categories", "featured", "new_arrivals"},
+        )
+
+    def test_legacy_draft_snapshot_is_completed(self):
+        admin = SuperUserFactory(username="appearance-legacy-admin")
+        self.client.force_authenticate(user=admin)
+        AppearanceVersion.objects.create(
+            status=AppearanceVersion.Status.DRAFT,
+            theme={"site_name": "X", "colors": {"brand": "#000000"}},
+            sections=[{"type": "trust", "enabled": True, "order": 0}],
+        )
+        response = self.client.get("/api/site-config/draft/")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("colors", response.data["theme"])
+        self.assertIn("deals", {s["type"] for s in response.data["sections"]})

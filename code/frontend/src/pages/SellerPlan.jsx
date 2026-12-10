@@ -21,6 +21,10 @@ import {
 import { openFedapaySubscriptionCheckout } from "../utils/fedapay.js";
 import { extractErrorMessage } from "../utils/apiError.js";
 import SubscriptionSuccessModal from "../components/SubscriptionSuccessModal.jsx";
+import {
+  BUSINESS_TRANSACTION_FEES,
+  BUSINESS_TRANSACTION_FEES_NOTE,
+} from "../constants/sellerPlans.js";
 
 const PLAN_META = {
   FREE: { label: "Gratuit", note: "Pour démarrer et tester", color: "#6B7280" },
@@ -51,7 +55,7 @@ const FALLBACK_FEATURES = {
   FREE: [
     "50 produits",
     "5 commandes par mois",
-    "Vitrine publique avec identité ANIF",
+    "Vitrine publique avec identité ANIFOWOCHE",
     "Bouton WhatsApp",
     "Gestion basique des commandes",
     "Statistiques de base",
@@ -65,16 +69,16 @@ const FALLBACK_FEATURES = {
     "Statistiques avancées",  
     "Exports des statistiques",
     "Multi-utilisateurs",
-    "Outils promotionnels",
     "Relances clients",
   ],
   BUSINESS: [
     "Produits et commandes illimités",
     "Produits visibles sur la vitrine principale",
     "Référencement SEO",
-    "Paiement Mobile Money et carte bancaire",
+    BUSINESS_TRANSACTION_FEES,
     "Livraison prise en charge",
     "Commandes centralisées via la marketplace",
+    "Gestion des promotions et codes promo",
   ],
 };
 
@@ -139,7 +143,8 @@ export default function SellerPlan() {
   }, [isAuthenticated, loading, navigate]);
 
   useEffect(() => {
-    if (!data) return;
+    // Une boutique officielle n'est jamais facturée : aucun devis à demander.
+    if (!data || data.is_official) return;
     const payable = ["STARTER", "PRO"].includes(selected);
     const current = data.current_plan;
     const eligible = current !== "FREE" && payable && selected !== current;
@@ -167,6 +172,7 @@ export default function SellerPlan() {
   const isPending = subscription?.status === "pending";
   const isApproved = subscription?.status === "approved";
   const isFree = data.current_plan === "FREE";
+  const isOfficial = Boolean(data.is_official);
   const isCancelRequested = isApproved && !!subscription?.cancel_requested_at;
   const currentPlanMeta = PLAN_META[data.current_plan];
 
@@ -236,13 +242,18 @@ export default function SellerPlan() {
   const isDowngrade = PLAN_ORDER.indexOf(selected) < PLAN_ORDER.indexOf(data.current_plan);
   const getFeatureLabel = (feature) => FEATURE_LABELS[feature] || feature;
 
-  return (
-    <SellerShell seller={{ display_name: "Plan" }} pendingCount={0}>
-      <div className="bg-[#111827] px-5 pt-12 pb-6">
-        <h1 className="text-xl font-bold text-white mb-1">Mon abonnement</h1>
-        <p className="text-white/50 text-sm">Gérez votre plan et vos fonctionnalités</p>
+  const desktopHeader = {
+    title: "Mon abonnement",
+    subtitle: `Plan actuel : ${currentPlanMeta?.label || data.current_plan} · gérez votre plan et vos fonctionnalités`,
+  };
 
-        <div className="mt-5 bg-white/10 backdrop-blur-sm rounded-[20px] p-5 border border-white/10">
+  return (
+    <SellerShell header={desktopHeader}>
+      <div className="bg-[#111827] px-5 pt-12 pb-6 lg:mx-8 lg:mt-6 lg:rounded-[20px] lg:p-6">
+        <h1 className="text-xl font-bold text-white mb-1 lg:hidden">Mon abonnement</h1>
+        <p className="text-white/50 text-sm lg:hidden">Gérez votre plan et vos fonctionnalités</p>
+
+        <div className="mt-5 bg-white/10 backdrop-blur-sm rounded-[20px] p-5 border border-white/10 lg:mt-0">
           <div className="flex items-center justify-between mb-3">
             <div>
               <p className="text-white/50 text-xs font-semibold uppercase tracking-wider">
@@ -274,6 +285,11 @@ export default function SellerPlan() {
             {isFree && (
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/60">
                 GRATUIT
+              </span>
+            )}
+            {isOfficial && (
+              <span className="rounded-full bg-[#7C3AED]/20 px-3 py-1 text-xs font-bold text-[#C4B5FD]">
+                Boutique officielle
               </span>
             )}
           </div>
@@ -368,8 +384,8 @@ export default function SellerPlan() {
             </div>
           )}
 
-          {isFree && limits && (
-            <div className="mt-4 space-y-3">
+          {limits && (limits.max_products != null || limits.max_orders_per_month != null) && (
+            <div className="mt-4 space-y-3 lg:grid lg:grid-cols-2 lg:gap-8 lg:space-y-0">
               <QuotaBar
                 label="Produits"
                 used={limits.products_used || 0}
@@ -383,6 +399,12 @@ export default function SellerPlan() {
                 />
               )}
             </div>
+          )}
+
+          {limits && limits.max_products == null && limits.max_orders_per_month == null && (
+            <p className="mt-4 text-sm text-white/60">
+              Produits actifs : <span className="font-bold text-white">{limits.products_used || 0}</span> · produits et commandes illimités
+            </p>
           )}
 
           {isPending && subscription?.payment_url && (
@@ -411,10 +433,10 @@ export default function SellerPlan() {
         </div>
       </div>
 
-      <div className="px-4 pt-5 pb-8 max-w-lg mx-auto">
-        <p className="text-sm font-bold text-[#374151] mb-3 px-1">Comparer les offres</p>
+      <div className="px-4 pt-5 pb-8 max-w-lg mx-auto lg:max-w-none lg:px-8 lg:pt-8">
+        <p className="text-sm font-bold text-[#374151] mb-3 px-1 lg:mb-5 lg:px-0 lg:text-base lg:text-[#111827]">Comparer les offres</p>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:gap-5 xl:grid-cols-4">
           {PLAN_ORDER.map((code) => {
             const plan = plans.find((p) => p.code === code);
             const meta = PLAN_META[code];
@@ -431,9 +453,12 @@ export default function SellerPlan() {
                 type="button"
                 onClick={() => payable && setSelected(code)}
                 disabled={!payable}
-                className={`relative bg-white rounded-[16px] shadow-sm border p-5 text-left transition-all ${
+                aria-current={current ? "true" : undefined}
+                className={`relative bg-white rounded-[16px] shadow-sm border p-5 text-left transition-all lg:flex lg:flex-col lg:p-6 ${
                   isSelected
                     ? "border-[#C99F08] shadow-md ring-1 ring-[#C99F08]/20"
+                    : current
+                    ? "border-black/[0.05] hover:border-black/10 lg:border-green-500 lg:hover:border-green-500 lg:bg-green-50/40 lg:ring-2 lg:ring-green-500/20"
                     : "border-black/[0.05] hover:border-black/10"
                 } ${!payable ? "opacity-80" : ""}`}
               >
@@ -514,6 +539,20 @@ export default function SellerPlan() {
                     </li>
                   ))}
                 </ul>
+                {code === "BUSINESS" && (
+                  <p
+                    role="note"
+                    className="mt-4 rounded-lg bg-violet-50 px-3 py-2 text-xs leading-5 text-violet-900"
+                  >
+                    {BUSINESS_TRANSACTION_FEES_NOTE}
+                  </p>
+                )}
+                {current && (
+                  <p className="mt-auto hidden items-center gap-1.5 pt-5 text-sm font-bold text-green-700 lg:flex">
+                    <CheckIcon size={15} />
+                    Votre plan actuel
+                  </p>
+                )}
               </button>
             );
           })}
@@ -545,13 +584,18 @@ export default function SellerPlan() {
           </div>
         )}
 
-        <div className="mt-5 bg-white rounded-[16px] shadow-sm border border-black/[0.05] p-5">
-          {isFree ? (
+        <div className="mt-5 bg-white rounded-[16px] shadow-sm border border-black/[0.05] p-5 lg:mt-6 lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-8 lg:p-6">
+          {isOfficial ? (
+            <div className="rounded-[12px] bg-green-50 border border-green-200 px-4 py-3 text-sm font-semibold text-green-800">
+              Boutique officielle : plan Business offert, aucun abonnement ni
+              paiement requis.
+            </div>
+          ) : isFree ? (
             <button
               type="button"
               onClick={handleSubscribe}
               disabled={submitting || isCurrentPlan(selected) || !isPayable(selected)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#C99F08] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#A67C06] active:bg-[#8B6604] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#C99F08] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#A67C06] active:bg-[#8B6604] disabled:opacity-50 disabled:cursor-not-allowed lg:w-auto lg:min-w-[280px] lg:shrink-0"
             >
               {submitting ? (
                 <>
@@ -570,7 +614,7 @@ export default function SellerPlan() {
               <button
                 type="button"
                 disabled
-                className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-gray-200 px-5 py-3 text-sm font-bold text-gray-400 cursor-not-allowed"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-gray-200 px-5 py-3 text-sm font-bold text-gray-400 cursor-not-allowed lg:w-auto lg:min-w-[280px] lg:shrink-0"
               >
                 Rétrogradation à l'expiration
               </button>
@@ -579,7 +623,7 @@ export default function SellerPlan() {
                 type="button"
                 onClick={handleSubscribe}
                 disabled={submitting || !quote}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#C99F08] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#A67C06] active:bg-[#8B6604] disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#C99F08] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#A67C06] active:bg-[#8B6604] disabled:opacity-50 lg:w-auto lg:min-w-[280px] lg:shrink-0"
               >
                 {submitting ? (
                   <>
@@ -603,7 +647,7 @@ export default function SellerPlan() {
             <button
               type="button"
               disabled
-              className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-gray-200 px-5 py-3 text-sm font-bold text-gray-400 cursor-not-allowed"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-gray-200 px-5 py-3 text-sm font-bold text-gray-400 cursor-not-allowed lg:w-auto lg:min-w-[280px] lg:shrink-0"
             >
               {selected === "BUSINESS"
                 ? "Bientôt disponible après vérification"
@@ -613,11 +657,13 @@ export default function SellerPlan() {
             </button>
           )}
 
-          <p className="mt-3 text-xs leading-5 text-[#9CA3AF] text-center">
-            Paiement sécurisé par FedaPay (mobile money ou carte). L'abonnement
-            prend effet dès la confirmation du paiement et se renouvelle
-            mensuellement.
-          </p>
+          {!isOfficial && (
+            <p className="mt-3 text-xs leading-5 text-[#9CA3AF] text-center lg:mt-0 lg:max-w-xl lg:text-left">
+              Paiement sécurisé par FedaPay (mobile money ou carte). L'abonnement
+              prend effet dès la confirmation du paiement et se renouvelle
+              mensuellement.
+            </p>
+          )}
         </div>
       </div>
       <SubscriptionSuccessModal

@@ -1,8 +1,29 @@
+from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from cloudinary_storage.storage import MediaCloudinaryStorage
 
 
-class ReadOnlyCloudinaryStorage(MediaCloudinaryStorage):
+class FolderedCloudinaryStorage(MediaCloudinaryStorage):
+    """Cloudinary storage that isolates media per environment.
+
+    New uploads go under ``<CLOUDINARY_FOLDER>/media/`` (``PREFIX`` in
+    ``CLOUDINARY_STORAGE``), e.g. ``Prod-anifowoche/media/products/x``.
+
+    Media uploaded before the per-environment folders existed are stored
+    in the database as ``media/...`` (public_id without folder). The base
+    class would prepend the new prefix to them and break their URL, so
+    names already under the legacy prefix are left untouched.
+    """
+
+    LEGACY_PREFIX = "media/"
+
+    def _prepend_prefix(self, name):
+        if name.startswith(self.LEGACY_PREFIX):
+            return name
+        return super()._prepend_prefix(name)
+
+
+class ReadOnlyCloudinaryStorage(FolderedCloudinaryStorage):
     """Cloudinary storage that only reads — writes go to local disk.
 
     In dev we want to display images already uploaded to Cloudinary in
@@ -38,7 +59,6 @@ class ReadOnlyCloudinaryStorage(MediaCloudinaryStorage):
     # ── Read path (Cloudinary) ───────────────────────────────────────────
     def url(self, name):
         if self._local.exists(name):
-            from django.conf import settings
             return settings.MEDIA_URL + name
         return super().url(name)
 

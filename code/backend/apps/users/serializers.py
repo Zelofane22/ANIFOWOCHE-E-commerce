@@ -8,8 +8,12 @@ from rest_framework import serializers
 
 from apps.delivery.models import DeliveryZone
 
+from apps.notifications.models import EmailOptOut
+from apps.notifications.optout import opt_out
+
 from .backends import validate_benin_phone
 from .models import Address, Profile
+from .privacy import record_legal_acceptance, validate_accept_terms
 
 User = get_user_model()
 
@@ -44,6 +48,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         required=False,
         default=Profile.NotificationChannel.EMAIL,
     )
+    # Acceptation des CGU et de la politique de confidentialité (preuve conservée).
+    accept_terms = serializers.BooleanField(write_only=True, validators=[validate_accept_terms])
+    # Opposition aux relances commerciales proposée dès la collecte (Code du numérique, art. 333).
+    marketing_opt_out = serializers.BooleanField(write_only=True, required=False, default=False)
 
     class Meta:
         model = User
@@ -56,6 +64,8 @@ class RegisterSerializer(serializers.ModelSerializer):
             "last_name",
             "phone",
             "notification_channel",
+            "accept_terms",
+            "marketing_opt_out",
         ]
 
     def validate_email(self, value):
@@ -81,10 +91,15 @@ class RegisterSerializer(serializers.ModelSerializer):
         # Extraction des données de profil hors du bloc utilisateur.
         phone = validated_data.pop("phone", "")
         notification_channel = validated_data.pop("notification_channel", Profile.NotificationChannel.EMAIL)
-        # Création atomique du compte et de son profil.
+        validated_data.pop("accept_terms")
+        marketing_opt_out = validated_data.pop("marketing_opt_out", False)
+        # Création atomique du compte, de son profil et de la preuve d'acceptation.
         with transaction.atomic():
             user = User.objects.create_user(**validated_data)
             Profile.objects.create(user=user, phone=phone, notification_channel=notification_channel)
+            record_legal_acceptance(user)
+            if marketing_opt_out and user.email:
+                opt_out(user.email, source=EmailOptOut.Source.REGISTRATION)
         return user
 
 

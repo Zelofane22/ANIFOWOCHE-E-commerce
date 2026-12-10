@@ -11,17 +11,17 @@ Chaque story a été vérifiée contre l'état réel du code (pas une liste gén
 
 ## E6 — Connecter les modules déjà en base (avis, promos, bannières, retours)
 
-Les apps `content`, `promotions`, `returns`, `reviews` existent côté Django (modèles + admin Unfold) mais
-n'ont **aucune route API** (`urls.py` vide) ni **aucune consommation frontend**. Le back-office peut déjà
-créer des avis/promotions/bannières/retours, mais rien n'est visible ni actionnable côté site public.
+Ce bloc suit les écarts d'intégration des modules `content`, `returns` et `reviews`.
+Les promotions (US-24/US-25) sont désormais exposées côté catalogue et espace vendeur Business ;
+leur avancement est indiqué dans les lignes correspondantes.
 
 | ID | User Story | Priorité | Constat |
 |----|-------------|----------|---------|
 | US-21 | En tant que client, je vois les avis approuvés et je peux en soumettre un (note 1-5 + commentaire) sur une fiche produit | P2 | `apps/reviews` : modèle + admin OK, `views.py`/`urls.py` vides |
 | US-22 | En tant que client, la fiche produit affiche la note moyenne et le nombre d'avis réels | P2 | `Product.jsx:132-135` affiche `4.7` / `128 avis` en dur |
 | US-23 | En tant que visiteur, je vois les bannières promo publiées en carrousel sur l'accueil | P3 | `apps/content.Banner` (titre, image, lien, `is_published`, `order`) jamais exposé |
-| US-24 | En tant que client, je vois les promotions actives (prix barré + badge %) sur le catalogue et la fiche produit | P2 | `apps/promotions.Promotion` (produits/catégories, dates, %) jamais exposé |
-| US-25 | En tant que client, j'applique un code coupon au panier/checkout et la réduction s'applique à la commande | P2 | `apps/promotions.Coupon` (code, `max_uses`, `used_count`, expiration) jamais exposé ni branché sur `Order` |
+| US-24 | En tant que client, je vois les promotions actives (prix barré + badge %) sur le catalogue et la fiche produit | P2 | ✅ Fait : promotions visibles sur le catalogue et les boutiques, réduction recalculée côté commande |
+| US-25 | En tant que client, j'applique un code coupon au panier/checkout et la réduction s'applique à la commande | P2 | ✅ Fait : codes globaux historiques et codes vendeurs Business limités aux articles concernés |
 | US-26 | En tant que client, je demande un retour depuis mon historique de commande ; l'admin approuve/rejette/rembourse | P2 | ✅ Fait (Sprint 5, UI refondue juillet 2026) : demande guidée (motif + commentaire) depuis le détail de commande (`OrderDetail.jsx`), statut du retour affiché |
 
 ## E7 — Finir l'expérience produit (boutons déjà dans l'UI mais non branchés)
@@ -38,7 +38,7 @@ créer des avis/promotions/bannières/retours, mais rien n'est visible ni action
 
 | ID | User Story | Priorité | Constat |
 |----|-------------|----------|---------|
-| US-32 | En tant que client, je paie réellement via FedaPay/KkiaPay sandbox puis en production | P1 | `docs/sprints/retro-sprint.md` : intégration codée avec clés placeholder, jamais testée avec de vraies clés |
+| US-32 | En tant que client, je paie réellement via FedaPay/KkiaPay sandbox puis en production | P1 | ✅ Fait (décembre 2026) : paiement réel FedaPay mis en place avec de vraies clés et testé de bout en bout |
 | US-34 | En tant qu'admin, les paiements échoués sont visibles et relançables (panier abandonné) | P3 | ✅ Fait (juillet 2026) : échecs remontés dans la cloche backoffice + action admin « Relancer le paiement » (nouveau lien FedaPay envoyé au client) — test réel conditionné aux clés US-32 |
 
 > US-33 (notifications WhatsApp réelles) déplacée en [E15 — Fonctionnalités futures](#e15--fonctionnalités-futures-reportées) : pas d'actualité pour l'instant, mise en place prévue bien plus tard.

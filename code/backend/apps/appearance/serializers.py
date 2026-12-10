@@ -1,18 +1,13 @@
-import re
-
 from django.conf import settings
 from rest_framework import serializers
 
 from .models import AppearanceVersion, FooterBlock, HomeSection, MenuItem, SiteTheme
 
 
-HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-
 
 class SiteThemeSerializer(serializers.ModelSerializer):
-    """Sérialise le thème du site : logo en URL absolue et palette de couleurs groupée."""
+    """Sérialise le thème du site : logo en URL absolue."""
     logo = serializers.SerializerMethodField()
-    colors = serializers.SerializerMethodField()
 
     class Meta:
         model = SiteTheme
@@ -20,7 +15,6 @@ class SiteThemeSerializer(serializers.ModelSerializer):
             "site_name",
             "logo",
             "trust_arguments",
-            "colors",
         ]
 
     def get_logo(self, theme):
@@ -31,16 +25,6 @@ class SiteThemeSerializer(serializers.ModelSerializer):
         if request is not None:
             return request.build_absolute_uri(theme.logo.url)
         return theme.logo.url
-
-    def get_colors(self, theme):
-        # Regroupe les variantes de la couleur de marque dans un objet dédié.
-        return {
-            "brand": theme.color_brand,
-            "brand_dark": theme.color_brand_dark,
-            "brand_medium": theme.color_brand_medium,
-            "brand_light": theme.color_brand_light,
-            "brand_pale": theme.color_brand_pale,
-        }
 
 
 class HomeSectionSerializer(serializers.ModelSerializer):
@@ -72,6 +56,7 @@ def render_theme_snapshot(snapshot, request=None):
     frontend public attend une URL absolue comme celle produite par
     SiteThemeSerializer."""
     data = dict(snapshot or {})
+    data.pop("colors", None)  # palette éditable retirée : clé obsolète ignorée
     logo = data.get("logo")
     if logo and request is not None:
         data["logo"] = request.build_absolute_uri(settings.MEDIA_URL + str(logo).lstrip("/"))
@@ -96,20 +81,19 @@ class AppearanceVersionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "status", "published_at", "created_at", "updated_at"]
 
+    def to_representation(self, instance):
+        # Les versions antérieures à l'ajout d'un type de section sont
+        # complétées pour que l'admin puisse régler toutes les sections.
+        data = super().to_representation(instance)
+        data["sections"] = HomeSection.complete_snapshot(data.get("sections"))
+        data["theme"] = {k: v for k, v in (data.get("theme") or {}).items() if k != "colors"}
+        return data
+
     def validate_theme(self, value):
-        # Le thème doit être un objet, avec des couleurs au format hex si fournies.
+        # Le thème doit être un objet ; la clé obsolète "colors" est ignorée.
         if not isinstance(value, dict):
             raise serializers.ValidationError("Le thème doit être un objet.")
-        colors = value.get("colors")
-        if colors is not None:
-            if not isinstance(colors, dict):
-                raise serializers.ValidationError("Le champ colors doit être un objet.")
-            for key in ("brand", "brand_dark", "brand_medium", "brand_light", "brand_pale"):
-                color = colors.get(key)
-                if color is not None and not HEX_COLOR_RE.match(color):
-                    raise serializers.ValidationError(
-                        {key: f"Couleur invalide : {key} doit être au format #rrggbb."}
-                    )
+        value.pop("colors", None)
         return value
 
     def validate_sections(self, value):
