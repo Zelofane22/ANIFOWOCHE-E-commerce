@@ -116,9 +116,9 @@ jobs:
           SONAR_HOST_URL: https://sonarcloud.io
         with:
           args: >
-            -Dsonar.projectKey=zelofane_under-contruction
+            -Dsonar.projectKey=zelofane_anifowoche
             -Dsonar.organization=zelofane
-            -Dsonar.projectName="ANIFOWOCHE E-commerce"
+            -Dsonar.projectName="ANIFOWOCHE"
             -Dsonar.projectVersion=1.0
             -Dsonar.sources=code/backend
             -Dsonar.inclusions=code/backend/**/*.py
