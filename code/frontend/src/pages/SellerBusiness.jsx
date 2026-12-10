@@ -1,7 +1,12 @@
 import Seo from "../components/Seo.jsx";
 import { CheckIcon, CreditCardIcon, FileTextIcon, GlobeIcon, LockIcon, ShoppingBagIcon, TruckIcon } from "../components/icons.jsx";
 import { CtaBanner, FeatureCard, GhostButton, PageHero, PrimaryButton, Section } from "../components/seller-site/ui.jsx";
-import { SELLER_PLANS, formatXof } from "../constants/sellerPlans.js";
+import {
+  BUSINESS_TRANSACTION_FEES,
+  BUSINESS_TRANSACTION_FEES_NOTE,
+  SELLER_PLANS,
+  formatXof,
+} from "../constants/sellerPlans.js";
 
 const BUSINESS = SELLER_PLANS.find((p) => p.code === "BUSINESS");
 
@@ -9,7 +14,7 @@ const SERVICES = [
   {
     icon: CreditCardIcon,
     title: "Paiement en ligne",
-    desc: "Vos clients paient par Mobile Money ou carte bancaire. Frais de transaction : 1,6 %.",
+    desc: "Vos clients paient par Mobile Money ou carte bancaire.",
   },
   {
     icon: TruckIcon,
@@ -62,6 +67,12 @@ export default function SellerBusiness() {
             <FeatureCard key={s.title} {...s} />
           ))}
         </div>
+      </Section>
+
+      <Section muted title="Frais de transaction" subtitle={BUSINESS_TRANSACTION_FEES}>
+        <p className="mx-auto max-w-3xl text-center text-sm leading-6 text-muted">
+          {BUSINESS_TRANSACTION_FEES_NOTE}
+        </p>
       </Section>
 
       <Section muted title="Une marketplace de confiance" subtitle={BUSINESS.note}>

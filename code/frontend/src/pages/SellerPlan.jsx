@@ -21,6 +21,10 @@ import {
 import { openFedapaySubscriptionCheckout } from "../utils/fedapay.js";
 import { extractErrorMessage } from "../utils/apiError.js";
 import SubscriptionSuccessModal from "../components/SubscriptionSuccessModal.jsx";
+import {
+  BUSINESS_TRANSACTION_FEES,
+  BUSINESS_TRANSACTION_FEES_NOTE,
+} from "../constants/sellerPlans.js";
 
 const PLAN_META = {
   FREE: { label: "Gratuit", note: "Pour démarrer et tester", color: "#6B7280" },
@@ -71,7 +75,7 @@ const FALLBACK_FEATURES = {
     "Produits et commandes illimités",
     "Produits visibles sur la vitrine principale",
     "Référencement SEO",
-    "Paiement Mobile Money et carte bancaire",
+    BUSINESS_TRANSACTION_FEES,
     "Livraison prise en charge",
     "Commandes centralisées via la marketplace",
     "Gestion des promotions et codes promo",
@@ -535,6 +539,14 @@ export default function SellerPlan() {
                     </li>
                   ))}
                 </ul>
+                {code === "BUSINESS" && (
+                  <p
+                    role="note"
+                    className="mt-4 rounded-lg bg-violet-50 px-3 py-2 text-xs leading-5 text-violet-900"
+                  >
+                    {BUSINESS_TRANSACTION_FEES_NOTE}
+                  </p>
+                )}
                 {current && (
                   <p className="mt-auto hidden items-center gap-1.5 pt-5 text-sm font-bold text-green-700 lg:flex">
                     <CheckIcon size={15} />

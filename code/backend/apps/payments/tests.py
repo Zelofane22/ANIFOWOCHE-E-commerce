@@ -552,8 +552,13 @@ class PaymentAdminTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_payment_changelist(self):
+        PaymentFactory(approved=True, amount_xof=1050)
         response = self.client.get("/admin/payments/payment/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Taux FedaPay (%)")
+        self.assertContains(response, "Taux ANIFOWOCHE (%)")
+        self.assertContains(response, "Frais FedaPay estimés (XOF)")
+        self.assertContains(response, "Commission ANIFOWOCHE potentielle (XOF)")
 
     def test_payment_add_form_is_read_only(self):
         response = self.client.get("/admin/payments/payment/add/")
@@ -575,3 +580,30 @@ class PaymentAdminTests(TestCase):
         self.client.force_login(user)
         response = self.client.get("/admin/payments/payment/")
         self.assertEqual(response.status_code, 302)
+
+
+class PaymentFeeEstimateTests(TestCase):
+    def test_approved_fedapay_payment_estimates_and_rounds_fees(self):
+        payment = PaymentFactory(approved=True, amount_xof=1050)
+
+        self.assertEqual(payment.estimated_fedapay_fee_xof, 19)
+        self.assertEqual(payment.potential_anifowoche_commission_xof, 11)
+
+    def test_pending_and_cash_on_delivery_payments_have_no_fee_estimate(self):
+        pending = PaymentFactory(pending=True, amount_xof=1050)
+        cash_on_delivery = PaymentFactory(canceled=True, amount_xof=1050)
+
+        self.assertEqual(pending.estimated_fedapay_fee_xof, 0)
+        self.assertEqual(pending.potential_anifowoche_commission_xof, 0)
+        self.assertEqual(cash_on_delivery.estimated_fedapay_fee_xof, 0)
+        self.assertEqual(cash_on_delivery.potential_anifowoche_commission_xof, 0)
+
+    def test_existing_payment_without_rate_snapshot_has_no_estimate(self):
+        payment = PaymentFactory(
+            approved=True,
+            fedapay_fee_rate_percent=None,
+            anifowoche_commission_rate_percent=None,
+        )
+
+        self.assertIsNone(payment.estimated_fedapay_fee_xof)
+        self.assertIsNone(payment.potential_anifowoche_commission_xof)

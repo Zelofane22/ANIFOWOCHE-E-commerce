@@ -2,7 +2,12 @@ import { Fragment } from "react";
 import Seo from "../components/Seo.jsx";
 import { CheckIcon, XIcon } from "../components/icons.jsx";
 import { CtaBanner, FaqList, PageHero, PlanCards, Section } from "../components/seller-site/ui.jsx";
-import { PLAN_COMPARISON, SELLER_PLANS } from "../constants/sellerPlans.js";
+import {
+  BUSINESS_TRANSACTION_FEES,
+  BUSINESS_TRANSACTION_FEES_NOTE,
+  PLAN_COMPARISON,
+  SELLER_PLANS,
+} from "../constants/sellerPlans.js";
 
 const PRICING_FAQ = [
   {
@@ -27,7 +32,7 @@ const PRICING_FAQ = [
   },
   {
     q: "Quand l'offre Business sera-t-elle disponible ?",
-    a: "Prochainement. Elle demandera une vérification d'identité et la signature numérique d'un contrat. Les frais de transaction sur les paiements en ligne seront de 1,6 %.",
+    a: `Prochainement. Elle demandera une vérification d'identité et la signature numérique d'un contrat. ${BUSINESS_TRANSACTION_FEES} ${BUSINESS_TRANSACTION_FEES_NOTE}`,
   },
 ];
 

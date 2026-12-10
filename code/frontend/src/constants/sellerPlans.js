@@ -3,6 +3,11 @@
 // Les limites (produits, commandes, prix) doivent rester alignées avec
 // code/backend/apps/sellers/limits.py (PLAN_LIMITS).
 
+export const BUSINESS_TRANSACTION_FEES =
+  "Frais par paiement en ligne : FedaPay 1,8 % + commission ANIFOWOCHE 1 %, soit 2,8 % du montant payé.";
+export const BUSINESS_TRANSACTION_FEES_NOTE =
+  "Ces frais sont distincts de l'abonnement Business (15 000 F/mois). La commission est suivie à titre estimatif et n'est pas prélevée automatiquement à ce stade.";
+
 export const SELLER_PLANS = [
   {
     code: "FREE",
@@ -76,7 +81,7 @@ export const SELLER_PLANS = [
     includes: "Tout le plan Pro, plus :",
     features: [
       "Référencement SEO de vos produits",
-      "Paiement Mobile Money et carte bancaire (frais de transaction 1,6 %)",
+      "Paiement Mobile Money et carte bancaire : FedaPay 1,8 % + ANIFOWOCHE 1 % (2,8 % au total)",
       "Livraison prise en charge : un livreur récupère le produit chez vous",
       "Commandes centralisées via la marketplace ANIFOWOCHE",
       "Lien dédié anifowoche.com/seller/votre-boutique",
@@ -121,7 +126,7 @@ export const PLAN_COMPARISON = [
     group: "Marketplace ANIFOWOCHE (Business)",
     rows: [
       { label: "Référencement SEO des produits", values: [false, false, false, true] },
-      { label: "Paiement Mobile Money et carte (1,6 %)", values: [false, false, false, true] },
+      { label: "Paiement Mobile Money et carte (2,8 % au total)", values: [false, false, false, true] },
       { label: "Livraison prise en charge", values: [false, false, false, true] },
       { label: "Commandes centralisées via la marketplace", values: [false, false, false, true] },
     ],
