@@ -52,7 +52,7 @@ La valeur est directement liée au pilotage et à la croissance commerciale.
 ### Business 15000 FCFA/mois (Développer son activité avec ANIFOWOCHE) : Bientôt disponible
 Vérification du vendeur nécessaire pour accéder aux services marketplace, paiement et livraison.
  - Refférencement SEO sur les produits
- - Paiement Mobile Money et carte bancaire (frais de transaction = 1,6%)
+ - Paiement Mobile Money et carte bancaire (frais de transaction FedaPay = 1,8% + ANIFOWOCHE = 0,2%)
  - livraison prise en charge (un livreur vient récupérer le produit chez vous)
  - Commandes centralisées via la marketplace.
  - Outils promotionnels et gestion des codes promo ;
