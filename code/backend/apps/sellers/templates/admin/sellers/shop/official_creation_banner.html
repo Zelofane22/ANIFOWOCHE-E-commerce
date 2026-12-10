@@ -1,0 +1,8 @@
+{% if official_creation_allowed %}
+    <div class="mb-4">
+        <a href="{% url 'admin:sellers_shop_create_official' %}"
+           class="inline-flex items-center gap-2 rounded-default bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700">
+            Créer boutique officielle
+        </a>
+    </div>
+{% endif %}

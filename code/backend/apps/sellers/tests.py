@@ -3,6 +3,7 @@ from unittest import mock
 
 import requests
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from io import BytesIO
 from PIL import Image
@@ -25,7 +26,7 @@ from apps.orders.models import Order, OrderItem
 from apps.products.models import Category, Product
 
 from .limits import required_plan_for
-from .models import SellerProfile, Shop
+from .models import SellerProfile, SellerSubscription, Shop
 
 User = get_user_model()
 
@@ -532,18 +533,44 @@ class SellerAdminTests(TestCase):
         response = self.client.get("/admin/sellers/shop/")
         self.assertEqual(response.status_code, 200)
 
-    def test_shop_add_form_available(self):
-        # La création d'une boutique (dont officielle) se fait dans le backoffice.
+    def test_shop_add_form_disabled(self):
+        # La création passe uniquement par « Créer boutique officielle ».
         response = self.client.get("/admin/sellers/shop/add/")
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'name="_save"')
+        self.assertEqual(response.status_code, 403)
 
-    def test_shop_change_form_is_editable(self):
+    def test_official_creation_page_available(self):
+        response = self.client.get("/admin/sellers/shop/create-official/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Créer la boutique officielle")
+
+    def test_official_creation_button_visible(self):
+        response = self.client.get("/admin/sellers/shop/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Créer boutique officielle")
+
+    def test_official_creation_button_hidden_when_limit_reached(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
+        ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
+
+        response = self.client.get("/admin/sellers/shop/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Créer boutique officielle")
+
+    def test_shop_change_form_is_read_only_except_publication(self):
         shop = ShopFactory()
         response = self.client.get(f"/admin/sellers/shop/{shop.pk}/change/")
+
         self.assertEqual(response.status_code, 200)
+        # Seule la désactivation reste possible.
+        self.assertContains(response, 'name="is_published"')
         self.assertContains(response, 'name="_save"')
-        self.assertContains(response, 'name="is_official"')
+        # Statut officiel et informations vendeur / boutique en lecture seule.
+        self.assertNotContains(response, 'name="is_official"')
+        self.assertNotContains(response, 'name="name"')
+        self.assertNotContains(response, 'name="whatsapp_phone"')
+        self.assertNotContains(response, 'name="seller"')
+        self.assertNotContains(response, 'name="visible_on_main_store"')
 
     def test_shop_delete_still_disabled(self):
         # Pas de suppression : produits et commandes resteraient orphelins.
@@ -551,66 +578,88 @@ class SellerAdminTests(TestCase):
         response = self.client.get(f"/admin/sellers/shop/{shop.pk}/delete/")
         self.assertEqual(response.status_code, 403)
 
-    def test_admin_created_official_shop_promotes_seller_to_business(self):
-        seller = SellerProfileFactory(plan=SellerProfile.Plan.FREE)
-
+    def test_official_creation_form_creates_seller_and_business_shop(self):
         response = self.client.post(
-            "/admin/sellers/shop/add/",
+            "/admin/sellers/shop/create-official/",
             {
-                "seller": seller.pk,
-                "name": "Boutique Officielle",
-                "slug": "boutique-officielle",
-                "whatsapp_phone": "+2290190000000",
+                "username": "mere",
+                "email": "mere@example.com",
+                "password": "MotDePasse123",
+                "display_name": "Maman",
+                "phone": "+2290190000000",
                 "city": "Cotonou",
-                "description": "",
-                "is_published": "on",
-                "is_official": "on",
-                "visible_on_main_store": "on",
+                "shop_name": "Boutique Maman",
+                "slug": "boutique-maman",
+                "whatsapp_phone": "+2290190000000",
+                "description": "Boutique officielle",
             },
         )
 
         self.assertEqual(response.status_code, 302)
-        shop = Shop.objects.get(slug="boutique-officielle")
+        shop = Shop.objects.get(slug="boutique-maman")
         self.assertTrue(shop.is_official)
+        self.assertTrue(shop.is_published)
         self.assertTrue(shop.visible_on_main_store)
-        seller.refresh_from_db()
-        self.assertEqual(seller.plan, SellerProfile.Plan.BUSINESS)
+        self.assertFalse(shop.seller.user.is_staff)
+        self.assertEqual(shop.seller.display_name, "Maman")
+        self.assertEqual(shop.seller.user.email, "mere@example.com")
+        self.assertEqual(shop.seller.plan, SellerProfile.Plan.BUSINESS)
+        # Aucune facturation : aucun abonnement n'est créé.
+        self.assertFalse(SellerSubscription.objects.filter(seller=shop.seller).exists())
 
     def test_non_staff_cannot_access(self):
         user = UserFactory(username="regular-seller")
         self.client.force_login(user)
         response = self.client.get("/admin/sellers/shop/")
         self.assertEqual(response.status_code, 302)
+        response = self.client.get("/admin/sellers/shop/create-official/")
+        self.assertEqual(response.status_code, 302)
 
-    def test_set_as_official_action_marks_multiple_shops(self):
-        shop_one = ShopFactory(name="Boutique Officielle Un", slug="officielle-un")
-        shop_two = ShopFactory(name="Boutique Officielle Deux", slug="officielle-deux")
+    def test_official_status_cannot_be_changed_from_admin(self):
+        shop = ShopFactory()
 
         response = self.client.post(
-            "/admin/sellers/shop/",
-            {"action": "set_as_official", "_selected_action": [shop_one.pk, shop_two.pk]},
+            f"/admin/sellers/shop/{shop.pk}/change/",
+            {"is_published": "on", "is_official": "on"},
         )
 
         self.assertEqual(response.status_code, 302)
-        shop_one.refresh_from_db()
-        shop_two.refresh_from_db()
-        self.assertTrue(shop_one.is_official)
-        self.assertTrue(shop_two.is_official)
+        shop.refresh_from_db()
+        self.assertFalse(shop.is_official)
 
-    def test_remove_official_status_action(self):
-        shop_one = ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
-        shop_two = ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
+    def test_no_admin_action_toggles_official_status(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un")
+        response = self.client.get("/admin/sellers/shop/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Marquer comme boutique officielle")
+        self.assertNotContains(response, "Retirer le statut officiel")
+
+    def test_third_official_shop_is_rejected_by_the_admin(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
+        ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
 
         response = self.client.post(
-            "/admin/sellers/shop/",
-            {"action": "remove_official_status", "_selected_action": [shop_one.pk, shop_two.pk]},
+            "/admin/sellers/shop/create-official/",
+            {
+                "username": "officielle-trois",
+                "email": "trois@example.com",
+                "password": "MotDePasse123",
+                "display_name": "Vendeur Trois",
+                "phone": "+2290190000000",
+                "city": "Cotonou",
+                "shop_name": "Officielle Trois",
+                "slug": "officielle-trois",
+                "whatsapp_phone": "+2290190000000",
+                "description": "",
+            },
         )
 
         self.assertEqual(response.status_code, 302)
-        shop_one.refresh_from_db()
-        shop_two.refresh_from_db()
-        self.assertFalse(shop_one.is_official)
-        self.assertFalse(shop_two.is_official)
+        self.assertFalse(Shop.objects.filter(slug="officielle-trois").exists())
+        self.assertFalse(
+            get_user_model().objects.filter(username="officielle-trois").exists()
+        )
 
 
 class ShopOfficialStatusTests(TestCase):
@@ -632,6 +681,32 @@ class ShopOfficialStatusTests(TestCase):
         self.assertTrue(shop_two.is_official)
         self.assertEqual(shop_one.seller.plan, SellerProfile.Plan.BUSINESS)
         self.assertEqual(shop_two.seller.plan, SellerProfile.Plan.BUSINESS)
+
+    def test_third_official_shop_is_rejected_at_model_level(self):
+        ShopFactory(name="Officielle Un", slug="officielle-un", is_official=True)
+        ShopFactory(name="Officielle Deux", slug="officielle-deux", is_official=True)
+        seller = SellerProfileFactory()
+
+        with self.assertRaises(ValidationError):
+            ShopFactory(
+                seller=seller,
+                name="Officielle Trois",
+                slug="officielle-trois",
+                is_official=True,
+            )
+
+    def test_official_seller_cannot_be_downgraded(self):
+        seller = SellerProfileFactory(plan=SellerProfile.Plan.FREE)
+        ShopFactory(seller=seller, name="Officielle", slug="officielle", is_official=True)
+
+        seller.refresh_from_db()
+        self.assertEqual(seller.plan, SellerProfile.Plan.BUSINESS)
+
+        seller.plan = SellerProfile.Plan.FREE
+        seller.save()
+
+        seller.refresh_from_db()
+        self.assertEqual(seller.plan, SellerProfile.Plan.BUSINESS)
 
     def test_official_shop_exempt_from_free_limits(self):
         from apps.sellers.limits import can_create_product, orders_quota_reached

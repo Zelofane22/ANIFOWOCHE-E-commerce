@@ -36,13 +36,20 @@ Deux champs booléens contrôlent la visibilité d'une boutique :
 
 ## Boutiques officielles
 
-Une boutique officielle (`is_official`) est **créée ou marquée depuis ce backoffice**.
-Cocher la case (ou utiliser l'action « Marquer comme boutique officielle ») :
+Deux boutiques officielles maximum (ANIFOWOCHE et une seconde boutique).
 
-- promeut automatiquement le vendeur au plan **BUSINESS** (`Shop.save`) ;
-- **n'est jamais facturée** : aucun abonnement, aucun rappel de paiement, aucune
-  rétrogradation automatique à l'expiration d'un ancien abonnement ;
-- est exemptée des limites de plan (produits, commandes, visibilité catalogue).
+La création se fait depuis ce backoffice, via le bouton **« Créer boutique
+officielle »** en haut de la liste des boutiques (`/admin/sellers/shop/create-official/`).
+Le formulaire crée en une seule fois le compte vendeur, son profil et la boutique :
 
-La suppression d'une boutique reste désactivée dans l'admin (produits et commandes
-resteraient orphelins).
+- plan **BUSINESS** automatique (`Shop.save`) ;
+- **aucune facturation** : pas d'abonnement, pas de rappel de paiement, aucune
+  rétrogradation possible (le plan Business est verrouillé, y compris en cas
+  d'ancien abonnement expiré) ;
+- exemption des limites de plan (produits, commandes, visibilité catalogue).
+
+Le statut `is_official` se fixe à la création, puis devient **immuable**. En
+modification, **les informations vendeur et boutique sont en lecture seule** :
+seule `is_published` reste modifiable, pour **désactiver** une boutique officielle.
+La suppression reste désactivée (produits et commandes resteraient orphelins).
+Le bouton disparaît dès que deux boutiques officielles existent.

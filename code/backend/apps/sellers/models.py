@@ -1,7 +1,11 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
+
+# Nombre maximum de boutiques officielles (ANIFOWOCHE + une seconde boutique).
+MAX_OFFICIAL_SHOPS = 2
 
 
 def shop_avatar_upload_to(instance, filename):
@@ -31,6 +35,14 @@ class SellerProfile(models.Model):
     def __str__(self):
         # Représentation lisible : le nom affiché du vendeur.
         return self.display_name
+
+    def save(self, *args, **kwargs):
+        # Une boutique officielle ne rétrograde jamais : le plan reste BUSINESS,
+        # quel que soit le chemin de code (admin, expiration, script).
+        if self.pk and self.plan != self.Plan.BUSINESS:
+            if Shop.objects.filter(seller_id=self.pk, is_official=True).exists():
+                self.plan = self.Plan.BUSINESS
+        super().save(*args, **kwargs)
 
 
 class Shop(models.Model):
@@ -67,6 +79,21 @@ class Shop(models.Model):
         # hébergée sur le domaine principal anifowoche.com).
         return f"/sellers/{self.slug}"
 
+    def _assert_official_quota(self):
+        """Refuse une troisième boutique officielle (deux maximum)."""
+        others = Shop.objects.filter(is_official=True)
+        if self.pk:
+            others = others.exclude(pk=self.pk)
+        if others.count() >= MAX_OFFICIAL_SHOPS:
+            raise ValidationError(
+                {"is_official": "Seules deux boutiques peuvent être officielles."}
+            )
+
+    def clean(self):
+        super().clean()
+        if self.is_official:
+            self._assert_official_quota()
+
     def save(self, *args, **kwargs):
         if self.is_published and self.published_at is None:
             self.published_at = timezone.now()
@@ -76,9 +103,10 @@ class Shop(models.Model):
         # Génère automatiquement un slug unique à partir du nom si absent.
         if not self.slug:
             self.slug = self._build_unique_slug(self.name)
-        # Plusieurs boutiques peuvent être officielles ; chacune voit son
-        # vendeur promu BUSINESS (les limites restent exemptées via limits.py).
+        # Une boutique officielle voit son vendeur promu BUSINESS (limites
+        # exemptées via limits.py) ; deux boutiques officielles maximum.
         if self.is_official:
+            self._assert_official_quota()
             SellerProfile.objects.filter(pk=self.seller_id).exclude(
                 plan=SellerProfile.Plan.BUSINESS
             ).update(plan=SellerProfile.Plan.BUSINESS)
