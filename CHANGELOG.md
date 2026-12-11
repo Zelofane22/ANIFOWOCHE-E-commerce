@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.1](https://github.com/Zelofane22/ANIFOWOCHE-E-commerce/compare/v2.15.0...v2.15.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **frontend:** cadrer les images produits sans effet zoom ([#380](https://github.com/Zelofane22/ANIFOWOCHE-E-commerce/issues/380)) ([20c277e](https://github.com/Zelofane22/ANIFOWOCHE-E-commerce/commit/20c277ec6b9c612e0fb384521c0dd309bc43fa05))
+
 ## [2.15.0](https://github.com/Zelofane22/ANIFOWOCHE-E-commerce/compare/v2.14.0...v2.15.0) (2026-11-15)
 
 
