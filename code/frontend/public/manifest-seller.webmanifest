@@ -23,13 +23,13 @@
       "purpose": "maskable"
     },
     {
-      "src": "/anifowoche-logo-seller.png",
+      "src": "https://anifowoche.com/anifowoche-logo-seller.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/anifowoche-logo-seller.png",
+      "src": "https://anifowoche.com/anifowoche-logo-seller.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"

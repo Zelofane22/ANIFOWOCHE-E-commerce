@@ -15,7 +15,7 @@ const SITE_NAV = [
 function Logo({ onClick }) {
   return (
     <Link to="/" onClick={onClick} className="flex shrink-0 items-center gap-2" aria-label="Espace vendeur — accueil">
-      <img src="/anifowoche-logo-seller.png" alt="" className="h-8 w-8 rounded-md object-contain" />
+      <img src="https://anifowoche.com/anifowoche-logo-seller.png" alt="" className="h-8 w-8 rounded-md object-contain" />
       <span className="text-lg font-extrabold tracking-tight text-ink">
         Espace <span className="text-brand-dark">vendeur</span>
       </span>

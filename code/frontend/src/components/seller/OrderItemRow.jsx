@@ -7,7 +7,7 @@ export default function OrderItemRow({ item }) {
     <div className="flex gap-3">
       <div className="w-14 h-14 rounded-[10px] overflow-hidden bg-[#F3F4F6] flex-shrink-0 flex items-center justify-center">
         {item.product_image ? (
-          <ProductImage src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />
+          <ProductImage src={item.product_image} alt={item.product_name} width={160} className="h-full w-full" />
         ) : (
           <PackageIcon size={20} className="text-[#9CA3AF]" />
         )}

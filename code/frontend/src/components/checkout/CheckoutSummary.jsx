@@ -7,7 +7,7 @@ function ItemRow({ item }) {
   return (
     <div className="flex items-center gap-3">
       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-brand-pale">
-        {item.image && <ProductImage src={item.image} alt={item.name} className="h-full w-full object-cover" />}
+        {item.image && <ProductImage src={item.image} alt={item.name} width={160} className="h-full w-full" />}
         <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-charcoal px-1 text-[10px] font-bold text-white">
           {item.quantity}
         </span>

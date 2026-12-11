@@ -75,7 +75,7 @@ function WishlistContent() {
                   <ProductImage
                     src={item.product.image}
                     alt={item.product.name}
-                    className="h-full w-full object-cover"
+                    width={200} className="h-full w-full"
                     loading="lazy"
                   />
                 )}

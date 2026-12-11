@@ -226,7 +226,8 @@ function PhotoGallery({ slug, colors, maintenanceMode = false }) {
                 <ProductImage
                   src={img.image}
                   alt={img.alt_text || ""}
-                  className="h-full w-full object-cover"
+                  width={240}
+                  className="h-full w-full"
                 />
               </div>
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-black/50 to-transparent p-1.5">
@@ -311,7 +312,7 @@ function PendingGallery({ files, setFiles }) {
               className="group relative overflow-hidden rounded-[10px] border border-black/10 bg-[#F3F4F6]"
             >
               <div className="aspect-square">
-                <img src={URL.createObjectURL(file)} alt="" className="h-full w-full object-cover" />
+                <img src={URL.createObjectURL(file)} alt="" className="h-full w-full object-contain" />
               </div>
               <button
                 type="button"
@@ -373,7 +374,7 @@ export function MainPhotoPicker({ ctl }) {
           <ProductImage
             src={form.imagePreview}
             alt="Aperçu"
-            className="aspect-square w-full object-cover"
+            className="aspect-square w-full object-contain"
           />
         </div>
       ) : (
@@ -414,8 +415,9 @@ export function PhotoTip() {
     >
       <InfoIcon size={16} style={{ color: "#C99F08", marginTop: 1, flexShrink: 0 }} />
       <p className="text-xs leading-relaxed" style={{ color: "#6B7280" }}>
-        Utilisez une photo claire et bien éclairée. Les produits avec de belles photos se
-        vendent mieux !
+        Photo claire et bien éclairée, produit centré et entièrement visible. Cadrez si
+        possible en carré (1:1) : les autres formats sont automatiquement complétés sur fond
+        blanc dans les vignettes.
       </p>
     </div>
   );

@@ -184,7 +184,7 @@ export default function ProductsTableDesktop({
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[10px] bg-[#F3F4F6]">
                         {product.image ? (
-                          <ProductImage src={product.image} alt={product.name} className="h-full w-full object-cover" />
+                          <ProductImage src={product.image} alt={product.name} width={160} className="h-full w-full" />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">
                             <ImageIcon size={20} className="text-[#D1D5DB]" />

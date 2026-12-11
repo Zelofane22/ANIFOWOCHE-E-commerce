@@ -87,7 +87,7 @@ function ItemsCard({ order }) {
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#F3F4F6]">
                         {item.product_image ? (
-                          <ProductImage src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />
+                          <ProductImage src={item.product_image} alt={item.product_name} width={160} className="h-full w-full" />
                         ) : (
                           <PackageIcon size={18} className="text-[#9CA3AF]" />
                         )}

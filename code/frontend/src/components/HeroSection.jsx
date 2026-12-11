@@ -136,6 +136,7 @@ function HeroSlide({ slide, eager }) {
           src={slide.image}
           alt=""
           loading={eager ? "eager" : "lazy"}
+          square={false}
           className="absolute inset-0 h-full w-full object-cover opacity-60 transition duration-700 group-hover:scale-[1.02]"
         />
       )}
@@ -176,6 +177,7 @@ function PromoTile({ product, label, title, to, tone }) {
           src={product.image}
           alt=""
           loading="eager"
+          square={false}
           className="absolute -right-2 bottom-0 h-full w-1/2 object-contain transition duration-300 group-hover:scale-105"
         />
       )}

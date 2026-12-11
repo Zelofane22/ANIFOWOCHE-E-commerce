@@ -35,7 +35,7 @@ export default function ProductGallery({ images, selectedColor, activeImageIndex
               aria-current={index === activeImageIndex ? "true" : undefined}
               className={"h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 bg-brand-pale transition " + (index === activeImageIndex ? "border-brand" : "border-transparent hover:border-brand/50")}
             >
-              <ProductImage src={img.image} alt="" className="h-full w-full object-cover" />
+              <ProductImage src={img.image} alt="" width={160} className="h-full w-full" />
             </button>
           ))
         ) : (
@@ -51,7 +51,8 @@ export default function ProductGallery({ images, selectedColor, activeImageIndex
             <ProductImage
               src={currentImage.image}
               alt={currentImage.alt_text || ""}
-              className="h-full w-full object-cover"
+              width={900}
+              className="h-full w-full"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-lg font-bold text-brand-dark">
