@@ -150,7 +150,7 @@ export default function PublicShop() {
                       <ProductImage
                         src={product.image}
                         alt={product.name}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        className="h-full w-full transition duration-300 group-hover:scale-105"
                         loading="lazy"
                       />
                     ) : (

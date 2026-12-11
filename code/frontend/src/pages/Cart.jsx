@@ -76,7 +76,7 @@ export default function Cart() {
                 <div className="flex gap-4">
                   <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-brand-pale sm:h-28 sm:w-28">
                     {item.image && (
-                      <ProductImage src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                      <ProductImage src={item.image} alt={item.name} width={200} className="h-full w-full" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

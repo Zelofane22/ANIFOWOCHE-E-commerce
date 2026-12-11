@@ -84,7 +84,7 @@ export default function ProductManageDesktop({ product, performance, StatusBadge
           <section className="rounded-2xl border border-black/[0.07] bg-white p-4">
             <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F3F4F6]">
               {selected ? (
-                <ProductImage key={selected.src} src={selected.src} alt={selected.alt} className="h-full w-full object-cover" />
+                <ProductImage key={selected.src} src={selected.src} alt={selected.alt} className="h-full w-full" />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#9CA3AF]">
                   <ImageIcon size={48} className="text-[#D1D5DB]" />
@@ -108,7 +108,7 @@ export default function ProductManageDesktop({ product, performance, StatusBadge
                       selected?.key === img.key ? "ring-brand" : "ring-transparent hover:ring-black/10"
                     }`}
                   >
-                    <ProductImage src={img.src} alt="" width={160} className="h-full w-full object-cover" />
+                    <ProductImage src={img.src} alt="" width={160} className="h-full w-full" />
                   </button>
                 ))}
               </div>

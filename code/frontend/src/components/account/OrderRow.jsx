@@ -17,7 +17,7 @@ export default function OrderRow({ order, to }) {
           <ProductImage
             src={firstItem.product_image}
             alt=""
-            className="h-full w-full object-cover"
+            width={160} className="h-full w-full"
             loading="lazy"
           />
         )}

@@ -401,7 +401,7 @@ function OrderDetailContent() {
                       <ProductImage
                         src={item.product_image}
                         alt={item.product_name}
-                        className="h-full w-full object-cover"
+                        width={200} className="h-full w-full"
                         loading="lazy"
                       />
                     )}

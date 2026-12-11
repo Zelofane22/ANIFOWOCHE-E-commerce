@@ -122,7 +122,7 @@ export default function ProductFormMobile({ ctl }) {
               <ProductImage
                 src={form.imagePreview}
                 alt=""
-                className="h-full w-full object-cover"
+                width={160} className="h-full w-full"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center">

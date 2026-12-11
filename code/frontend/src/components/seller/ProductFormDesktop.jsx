@@ -51,7 +51,7 @@ export function ProductCardPreview({ form, categoryName, discountPercent = 0 }) 
               key={form.imagePreview}
               src={form.imagePreview}
               alt={form.name || "Aperçu du produit"}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#9CA3AF]">

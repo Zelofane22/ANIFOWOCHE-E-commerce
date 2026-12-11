@@ -166,6 +166,7 @@ function CategoriesSection({ categories, products }) {
                   src={productsByCategory[category.slug][0].image}
                   alt=""
                   loading="lazy"
+                  square={false}
                   className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
                 />
               </span>
@@ -215,7 +216,8 @@ function CategoryCard({ category, products }) {
               src={product.image}
               alt={product.name}
               loading="lazy"
-              className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
+              width={400}
+              className="aspect-square w-full transition duration-300 group-hover:scale-105"
             />
           </Link>
         ))}
