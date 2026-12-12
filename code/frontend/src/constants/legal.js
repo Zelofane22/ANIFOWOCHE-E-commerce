@@ -1,5 +1,5 @@
 // Métadonnées des pages légales, centralisées pour que les trois documents
-// (confidentialité, cookies, CGU) restent cohérents. Les champs entre
+// (confidentialité, cookies, CGU, CGV) restent cohérents. Les champs entre
 // crochets doivent être remplacés par les informations officielles de
 // l'éditeur avant mise en production.
 
@@ -64,5 +64,12 @@ export const LEGAL_PAGES = [
     shortLabel: "CGU",
     description:
       "Les règles d'utilisation du site ANIFOWOCHE, de l'espace client et de l'espace vendeur.",
+  },
+  {
+    path: "/conditions-generales-de-vente",
+    label: "Conditions générales de vente",
+    shortLabel: "CGV",
+    description:
+      "Prix, commande, paiement, livraison, retours et garanties applicables aux achats sur ANIFOWOCHE.",
   },
 ];

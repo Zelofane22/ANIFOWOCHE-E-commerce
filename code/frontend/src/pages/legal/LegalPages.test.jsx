@@ -6,12 +6,14 @@ import { describe, expect, it } from "vitest";
 import { LEGAL_PAGES } from "../../constants/legal.js";
 import CookiesPolicy from "./CookiesPolicy.jsx";
 import PrivacyPolicy from "./PrivacyPolicy.jsx";
+import SalesTerms from "./SalesTerms.jsx";
 import TermsOfUse from "./TermsOfUse.jsx";
 
 const PAGES = [
   { Page: PrivacyPolicy, ...LEGAL_PAGES[0] },
   { Page: CookiesPolicy, ...LEGAL_PAGES[1] },
   { Page: TermsOfUse, ...LEGAL_PAGES[2] },
+  { Page: SalesTerms, ...LEGAL_PAGES[3] },
 ];
 
 function renderPage(Page) {
@@ -41,7 +43,7 @@ describe("Pages légales", () => {
     }
   });
 
-  it.each(PAGES)("$label : renvoie vers les deux autres documents", ({ Page, path }) => {
+  it.each(PAGES)("$label : renvoie vers les autres documents", ({ Page, path }) => {
     renderPage(Page);
 
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));

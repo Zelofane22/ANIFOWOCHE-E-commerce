@@ -126,6 +126,13 @@ export default function TermsOfUse() {
 
       <LegalSection id="commandes" title="Commandes et prix">
         <p>
+          Les conditions détaillées applicables aux achats figurent dans nos{" "}
+          <Link to="/conditions-generales-de-vente" className="font-semibold text-brand-dark underline-offset-2 hover:underline">
+            conditions générales de vente
+          </Link>
+          , qui prévalent sur les présentes CGU pour tout ce qui concerne la vente.
+        </p>
+        <p>
           Les prix sont affichés en francs CFA (XOF), toutes taxes comprises, hors frais de
           livraison indiqués avant la validation de la commande. Le récapitulatif présenté avant
           paiement fait foi.

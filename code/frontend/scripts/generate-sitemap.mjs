@@ -16,6 +16,7 @@ const STATIC_PATHS = [
   { path: "/confidentialite", changefreq: "yearly", priority: "0.3" },
   { path: "/cookies", changefreq: "yearly", priority: "0.3" },
   { path: "/conditions-generales", changefreq: "yearly", priority: "0.3" },
+  { path: "/conditions-generales-de-vente", changefreq: "yearly", priority: "0.3" },
 ];
 
 async function fetchAllProductSlugs() {
